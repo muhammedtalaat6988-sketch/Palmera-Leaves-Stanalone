@@ -72,5 +72,7 @@ drop policy if exists "Employees read own linked record" on public.employees;
 create policy "Employees read own linked record" on public.employees
 for select to authenticated using (auth_user_id = (select auth.uid()));
 
-grant select, update on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
+revoke update on public.profiles from authenticated;
+grant update (must_change_password) on public.profiles to authenticated;
 grant select, insert, update, delete on public.employees to authenticated;
