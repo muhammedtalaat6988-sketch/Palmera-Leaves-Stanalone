@@ -1,4 +1,6 @@
--- Run in Supabase SQL Editor. This creates profiles and employee records with RLS.
+-- Palmera Leaves: initial database schema
+-- Run this once in the Supabase SQL Editor.
+
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null unique,
@@ -27,12 +29,7 @@ set search_path = ''
 as $$
 begin
   insert into public.profiles (id, email, role, must_change_password)
-  values (
-    new.id,
-    new.email,
-    case when lower(new.email) = lower('SET_ADMIN_EMAIL_HERE') then 'admin' else 'employee' end,
-    true
-  )
+  values (new.id, new.email, 'employee', true)
   on conflict (id) do update set email = excluded.email;
   return new;
 end;
@@ -58,19 +55,25 @@ $$;
 
 drop policy if exists "Users can read own profile" on public.profiles;
 create policy "Users can read own profile" on public.profiles
-for select to authenticated using (id = (select auth.uid()) or public.is_admin());
+for select to authenticated
+using (id = (select auth.uid()) or public.is_admin());
 
 drop policy if exists "Users can update own password flag" on public.profiles;
 create policy "Users can update own password flag" on public.profiles
-for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
+for update to authenticated
+using (id = (select auth.uid()))
+with check (id = (select auth.uid()));
 
 drop policy if exists "Admins manage employee records" on public.employees;
 create policy "Admins manage employee records" on public.employees
-for all to authenticated using (public.is_admin()) with check (public.is_admin());
+for all to authenticated
+using (public.is_admin())
+with check (public.is_admin());
 
 drop policy if exists "Employees read own linked record" on public.employees;
 create policy "Employees read own linked record" on public.employees
-for select to authenticated using (auth_user_id = (select auth.uid()));
+for select to authenticated
+using (auth_user_id = (select auth.uid()));
 
 grant select on public.profiles to authenticated;
 revoke update on public.profiles from authenticated;
