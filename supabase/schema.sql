@@ -30,7 +30,7 @@ begin
   values (
     new.id,
     new.email,
-    case when lower(new.email) = lower('Muhammed.talaat6988@gmail.com') then 'admin' else 'employee' end,
+    case when lower(new.email) = lower('SET_ADMIN_EMAIL_HERE') then 'admin' else 'employee' end,
     true
   )
   on conflict (id) do update set email = excluded.email;
