@@ -40,7 +40,9 @@ async function refreshStaff(){
 async function init(){
  const {data:{session}}=await db.auth.getSession();if(!session)return;
  const {data:p}=await db.from("profiles").select("role,must_change_password").eq("id",session.user.id).maybeSingle();
- if(!p||!["admin","department_manager"].includes(p.role)||p.must_change_password)return;
+ if(!p||p.must_change_password)return;
+ if(p.role==="employee"){await initEmployee(session.user);return;}
+ if(!["admin","department_manager"].includes(p.role))return;
  mount();
  const [e,c]=await Promise.all([
   db.from("employees").select("id,full_name,department").eq("is_active",true).order("full_name"),
@@ -95,6 +97,70 @@ async function loadBalances(){
  if(error){box.textContent="تعذر تحميل الأرصدة: "+error.message;return;}box.replaceChildren();
  if(!data?.length){box.textContent="لا توجد أرصدة مسجلة.";return;}
  data.forEach(b=>{const el=document.createElement("div");el.className="employee-item";const available=Number(b.carryover)+Number(b.accrued)-Number(b.used);el.innerHTML=`<div><strong>${esc(b.employees?.full_name)} · فئة ${esc(b.leave_categories?.code)}</strong><small>ترحيل: ${esc(b.carryover)} · مستحق: ${esc(b.accrued)} · مستخدم: ${esc(b.used)} · متاح: ${available}</small></div>`;box.append(el);});
+}
+
+async function initEmployee(user){
+ let root=$("employeeLeaveArea");
+ if(!root){
+  root=document.createElement("section");root.id="employeeLeaveArea";root.className="panel";
+  $("homePanel").append(root);
+ }
+ if(root.dataset.ready==="1")return;
+ root.dataset.ready="1";
+ root.innerHTML=`
+  <h2>خدمات الإجازات</h2><p id="myLeaveMsg" class="message" role="status"></p>
+  <form id="myLeaveForm" class="form-grid">
+   <label>نوع الإجازة<select id="myLeaveType" required><option value="">اختر النوع</option></select></label>
+   <label>من تاريخ<input id="myLeaveFrom" type="date" required></label>
+   <label>إلى تاريخ<input id="myLeaveTo" type="date" required></label>
+   <label>عدد الأيام<input id="myLeaveDays" type="number" min=".5" step=".5" required></label>
+   <label class="wide">السبب<input id="myLeaveReason" maxlength="500"></label>
+   <button class="wide" type="submit">إرسال طلب الإجازة</button>
+  </form>
+  <h2>أرصدة إجازاتي</h2><div id="myLeaveBalances" class="employee-list">جارٍ التحميل…</div>
+  <h2>طلباتي السابقة</h2><div id="myLeaveRequests" class="employee-list">جارٍ التحميل…</div>`;
+ const {data:employee,error:employeeError}=await db.from("employees").select("id,full_name").eq("auth_user_id",user.id).maybeSingle();
+ if(employeeError||!employee){$("myLeaveMsg").textContent="حسابك غير مرتبط بملف موظف. راجع المدير العام.";return;}
+ const {data:categories,error:categoryError}=await db.from("leave_categories").select("id,code,name").eq("is_active",true).order("code");
+ if(categoryError){$("myLeaveMsg").textContent="تعذر تحميل أنواع الإجازات: "+categoryError.message;return;}
+ (categories||[]).forEach(x=>$("myLeaveType").append(new Option(x.code+" - "+x.name,x.id)));
+ $("myLeaveForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const from=$("myLeaveFrom").value,to=$("myLeaveTo").value,days=Number($("myLeaveDays").value);
+  if(to<from){$("myLeaveMsg").textContent="تاريخ النهاية يجب ألا يسبق البداية.";return;}
+  if(!days||days<=0){$("myLeaveMsg").textContent="أدخل عدد أيام صحيح.";return;}
+  const {error}=await db.from("leave_requests").insert({
+   employee_id:employee.id,category_id:Number($("myLeaveType").value),
+   start_date:from,end_date:to,days,reason:$("myLeaveReason").value.trim()||null,requested_by:user.id
+  });
+  if(error){$("myLeaveMsg").textContent="تعذر إرسال الطلب: "+error.message;return;}
+  $("myLeaveForm").reset();$("myLeaveMsg").textContent="تم إرسال طلبك للمدير للمراجعة.";await loadMyLeaveData(employee.id);
+ });
+ await loadMyLeaveData(employee.id);
+}
+async function loadMyLeaveData(employeeId){
+ const [b,r]=await Promise.all([
+  db.from("employee_leave_balances").select("carryover,accrued,used,leave_categories(code,name)").eq("employee_id",employeeId),
+  db.from("leave_requests").select("start_date,end_date,days,status,reason,leave_categories(code,name)").eq("employee_id",employeeId).order("created_at",{ascending:false})
+ ]);
+ const balances=$("myLeaveBalances");balances.replaceChildren();
+ if(b.error){balances.textContent="تعذر تحميل الأرصدة: "+b.error.message;}
+ else if(!b.data?.length){balances.textContent="لا توجد أرصدة مسجلة لحسابك حتى الآن.";}
+ else b.data.forEach(x=>{
+  const el=document.createElement("div");el.className="employee-item";
+  const available=Number(x.carryover)+Number(x.accrued)-Number(x.used);
+  el.textContent=(x.leave_categories?.code||"")+" - "+(x.leave_categories?.name||"")+" · متاح "+available+" · مرحّل "+x.carryover+" · مستحق "+x.accrued+" · مستخدم "+x.used;
+  balances.append(el);
+ });
+ const requests=$("myLeaveRequests");requests.replaceChildren();
+ if(r.error){requests.textContent="تعذر تحميل الطلبات: "+r.error.message;}
+ else if(!r.data?.length){requests.textContent="لم ترسل طلبات بعد.";}
+ else r.data.forEach(x=>{
+  const el=document.createElement("div");el.className="employee-item";
+  const state=({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"})[x.status]||x.status;
+  el.textContent=(x.leave_categories?.name||"إجازة")+" · "+x.start_date+" إلى "+x.end_date+" · "+x.days+" يوم · "+state;
+  requests.append(el);
+ });
 }
 window.addEventListener("palmera:employees-updated",refreshStaff);
 db.auth.onAuthStateChange(()=>setTimeout(init,100));init();
