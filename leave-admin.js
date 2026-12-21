@@ -2,13 +2,13 @@
 "use strict";
 const cfg=window.APP_CONFIG,db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
-let staff=[],types=[],activeRole="employee";
+let staff=[],types=[],activeRole="employee",initializedAdminUser=null;
 const msg=(s)=>{const el=$("leaveMsg");if(el)el.textContent=s;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function mount(){
  const area=$("adminArea");if(!area||$("leaveManager"))return;
  const root=document.createElement("section");root.id="leaveManager";root.innerHTML=`
- <div class="tabs" style="margin-top:24px"><button type="button" data-view="new">طلب إجازة</button><button type="button" data-view="queue">مراجعة الطلبات</button><button type="button" data-view="balances">الأرصدة</button><button type="button" data-view="categories" id="categorySettingsTab">إعداد أنواع الإجازات</button></div>
+ <div class="tabs" style="margin-top:24px"><button type="button" data-view="new">طلب إجازة</button><button type="button" data-view="queue">مراجعة الطلبات</button><button type="button" data-view="balances">الأرصدة</button><button type="button" data-view="transactions">حركات الأرصدة</button><button type="button" data-view="categories" id="categorySettingsTab">إعداد أنواع الإجازات</button></div>
  <div id="leaveMsg" class="message" role="status"></div>
  <section id="leaveNew"><h2>تسجيل طلب إجازة لموظف</h2><form id="leaveForm" class="form-grid">
  <label>الموظف<select id="leaveEmp" required><option value="">اختر الموظف</option></select></label>
@@ -24,15 +24,15 @@ function mount(){
  <label>الرصيد المستحق الحالي<input id="balanceAccrued" type="number" min="0" step=".01" value="0" required></label>
  <button class="wide" type="submit">حفظ الرصيد</button></form>
  <p class="muted">أدخل رصيد الترحيل فقط عند الحاجة. بعد ضبط الاستحقاق الشهري لكل فئة، يضيفه النظام تلقائيًا في أول كل شهر بدءًا من الشهر التالي لإضافة الموظف.</p>
- <div class="report-head"><h2>أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
+ <div class="report-head"><h2>أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
  area.append(root);
- root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{const map={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",categories:"leaveCategories"};Object.entries(map).forEach(([v,id])=>$(id).classList.toggle("hidden",v!==b.dataset.view));}));
+ root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{const map={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",transactions:"leaveTransactions",categories:"leaveCategories"};Object.entries(map).forEach(([v,id])=>$(id).classList.toggle("hidden",v!==b.dataset.view));}));
  $("leaveForm").addEventListener("submit",saveRequest);
  $("balanceForm").addEventListener("submit",saveBalance);
  $("exportRequests").addEventListener("click",()=>exportReport("requests"));
  $("printRequests").addEventListener("click",()=>printReport("requests"));
  $("exportBalances").addEventListener("click",()=>exportReport("balances"));
- $("printBalances").addEventListener("click",()=>printReport("balances"));
+ $("printBalances").addEventListener("click",()=>printReport("balances"));\n $("exportTransactions").addEventListener("click",()=>exportReport("transactions"));\n $("printTransactions").addEventListener("click",()=>printReport("transactions"));
 }
 function fillEmployeeOptions(){
  ["leaveEmp","balanceEmp"].forEach(id=>{const el=$(id);if(!el)return;const selected=el.value;el.replaceChildren(new Option("اختر الموظف",""));staff.forEach(x=>{const o=new Option(x.full_name+(x.department?" · "+x.department:""),x.id);el.append(o);});if(staff.some(x=>x.id===selected))el.value=selected;});
@@ -58,7 +58,7 @@ async function init(){
  staff=e.data||[];types=c.data||[];
  fillEmployeeOptions();
  types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});
- await Promise.all([loadRequests(),loadBalances()]);
+ await Promise.all([loadRequests(),loadBalances(),loadTransactions()]);
  if(activeRole==="admin") renderCategorySettings();
 }
 
@@ -145,10 +145,10 @@ async function loadRequests(){
 }
 async function decide(r,status,button){
  button.disabled=true;
- const {error}=await db.rpc("review_leave_request",{p_request_id:r.id,p_approve:status==="approved",p_note:null});
+ const note=window.prompt(status==="approved"?"ملاحظة الموافقة (اختياري):":"سبب الرفض (اختياري):","");\n const {error}=await db.rpc("review_leave_request",{p_request_id:r.id,p_approve:status==="approved",p_note:note||null});
  if(error){msg("تعذر مراجعة الطلب: "+error.message);button.disabled=false;return;}
  msg(status==="approved"?"تمت الموافقة وخصم الأيام وتسجيل الحركة معاً.":"تم رفض الطلب.");
- await loadRequests();await loadBalances();
+ await loadRequests();await loadBalances();await loadTransactions();
 }
 async function saveBalance(ev){
  ev.preventDefault();
@@ -168,16 +168,25 @@ async function loadBalances(){
  data.forEach(b=>{const el=document.createElement("div");el.className="employee-item";const available=Number(b.carryover)+Number(b.accrued)-Number(b.used);el.innerHTML=`<div><strong>${esc(b.employees?.full_name)} · فئة ${esc(b.leave_categories?.code)}</strong><small>ترحيل: ${esc(b.carryover)} · مستحق: ${esc(b.accrued)} · مستخدم: ${esc(b.used)} · متاح: ${available}</small></div>`;box.append(el);});
 }
 
-async function initEmployee(user){
+
+async function loadTransactions(){
+ const box=$("leaveTransactionRows");if(!box)return;box.textContent="جارٍ تحميل سجل الحركات…";
+ const {data,error}=await db.from("leave_balance_transactions").select("transaction_type,amount,note,created_at,employees(full_name),leave_categories(code,name)").order("created_at",{ascending:false}).limit(500);
+ if(error){box.textContent="تعذر تحميل سجل الحركات: "+error.message;return;}
+ box.replaceChildren();if(!data?.length){box.textContent="لا توجد حركات رصيد مسجلة.";return;}
+ const labels={opening:"رصيد افتتاحي",carryover:"ترحيل",accrual:"استحقاق",usage:"خصم إجازة",reversal:"عكس حركة",adjustment:"تسوية"};
+ data.forEach(x=>{const el=document.createElement("div");el.className="employee-item";const d=new Date(x.created_at).toLocaleString("ar-EG");el.textContent=(x.employees?.full_name||"")+" · "+(x.leave_categories?.name||"")+" · "+(labels[x.transaction_type]||x.transaction_type)+" · "+x.amount+" يوم · "+(x.note||"بدون ملاحظة")+" · "+d;box.append(el);});
+}
+\nasync function initEmployee(user){
  let root=$("employeeLeaveArea");
  if(!root){
   root=document.createElement("section");root.id="employeeLeaveArea";root.className="panel";
   $("homePanel").append(root);
  }
- if(root.dataset.ready==="1"&&root.dataset.userId===user.id)return;
+ if(root.dataset.ready==="1"&&root.dataset.userId===user.id){if(root.dataset.employeeId)await loadMyLeaveData(root.dataset.employeeId);return;}
  root.dataset.ready="1";root.dataset.userId=user.id;
  root.innerHTML=`
-  <h2>خدمات الإجازات</h2><p id="myLeaveMsg" class="message" role="status"></p>
+  <h2>حسابي الوظيفي</h2><div id="myEmployeeProfile" class="notice">جارٍ تحميل بيانات الموظف…</div><h2>خدمات الإجازات</h2><p id="myLeaveMsg" class="message" role="status"></p>
   <form id="myLeaveForm" class="form-grid">
    <label>نوع الإجازة<select id="myLeaveType" required><option value="">اختر النوع</option></select></label>
    <label>من تاريخ<input id="myLeaveFrom" type="date" required></label>
@@ -187,10 +196,10 @@ async function initEmployee(user){
    <button class="wide" type="submit">إرسال طلب الإجازة</button>
   </form>
   <h2>أرصدة إجازاتي</h2><div id="myLeaveBalances" class="employee-list">جارٍ التحميل…</div>
-  <h2>طلباتي السابقة</h2><div id="myLeaveRequests" class="employee-list">جارٍ التحميل…</div>`;
- const {data:employee,error:employeeError}=await db.from("employees").select("id,full_name").eq("auth_user_id",user.id).maybeSingle();
- if(employeeError||!employee){$("myLeaveMsg").textContent="حسابك غير مرتبط بملف موظف. راجع المدير العام.";return;}
- const {data:categories,error:categoryError}=await db.from("leave_categories").select("id,code,name").eq("is_active",true).order("code");
+  <h2>طلباتي السابقة</h2><div id="myLeaveRequests" class="employee-list">جارٍ التحميل…</div><h2>سجل حركات رصيدي</h2><div id="myLeaveTransactions" class="employee-list">جارٍ التحميل…</div>`;
+ const {data:employee,error:employeeError}=await db.from("employees").select("id,full_name,department,job_title,is_active").eq("auth_user_id",user.id).maybeSingle();
+ if(employeeError||!employee){$("myLeaveMsg").textContent="حسابك غير مرتبط بملف موظف. راجع المدير العام."+(employeeError?" · "+employeeError.message:"");return;}\n root.dataset.employeeId=employee.id;
+ $("myEmployeeProfile").textContent=employee.full_name+" · "+(employee.job_title||"")+(employee.department?" · قسم "+employee.department:"")+" · "+(employee.is_active?"موظف نشط":"الحساب موقوف");\n const {data:categories,error:categoryError}=await db.from("leave_categories").select("id,code,name").eq("is_active",true).order("code");
  if(categoryError){$("myLeaveMsg").textContent="تعذر تحميل أنواع الإجازات: "+categoryError.message;return;}
  (categories||[]).forEach(x=>$("myLeaveType").append(new Option(x.code+" - "+x.name,x.id)));
  $("myLeaveForm").addEventListener("submit",async ev=>{
@@ -208,7 +217,7 @@ async function initEmployee(user){
  await loadMyLeaveData(employee.id);
 }
 async function loadMyLeaveData(employeeId){
- const [b,r]=await Promise.all([
+ const [b,r,t,c]=await Promise.all([
   db.from("employee_leave_balances").select("carryover,accrued,used,leave_categories(code,name)").eq("employee_id",employeeId),
   db.from("leave_requests").select("start_date,end_date,days,status,reason,leave_categories(code,name)").eq("employee_id",employeeId).order("created_at",{ascending:false})
  ]);
