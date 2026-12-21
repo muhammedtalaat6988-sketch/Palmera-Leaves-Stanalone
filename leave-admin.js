@@ -53,6 +53,10 @@ async function init(){
  if(initializedAdminUser===session.user.id){await Promise.all([refreshStaff(),loadRequests(),loadBalances(),loadTransactions()]);return;}
  initializedAdminUser=session.user.id;
  mount();
+ const employeePanel=$("employeeManagementPanel"),employeeToggle=$("toggleEmployeeManagement");
+ const setEmployeePanel=open=>{employeePanel.classList.toggle("hidden",!open);employeeToggle.setAttribute("aria-expanded",String(open));employeeToggle.querySelector(".shortcut-arrow").textContent=open?"⌃":"⌄";if(open)employeePanel.scrollIntoView({behavior:"smooth",block:"start"});};
+ employeeToggle.addEventListener("click",()=>setEmployeePanel(employeePanel.classList.contains("hidden")));
+ $("closeEmployeeManagement").addEventListener("click",()=>setEmployeePanel(false));
  $("categorySettingsTab").classList.toggle("hidden",activeRole!=="admin");
  const [e,c]=await Promise.all([
   db.from("employees").select("id,full_name,department").eq("is_active",true).order("full_name"),
