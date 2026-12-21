@@ -112,3 +112,56 @@ grant select,insert,update,delete on public.employee_leave_balances to authentic
 grant select,insert,update,delete on public.leave_requests to authenticated;
 grant select on public.leave_balance_transactions to authenticated;
 grant usage,select on all sequences in schema public to authenticated;
+
+
+-- Atomic approval/rejection: balance deduction, transaction log and request status
+-- are committed together, preventing partial approvals.
+create or replace function public.review_leave_request(
+  p_request_id uuid,
+  p_approve boolean,
+  p_note text default null
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_request public.leave_requests%rowtype;
+  v_balance public.employee_leave_balances%rowtype;
+  v_user uuid := auth.uid();
+  v_available numeric(8,2);
+begin
+  if not public.is_admin() then
+    raise exception 'غير مصرح لك بمراجعة الطلبات';
+  end if;
+  select * into v_request from public.leave_requests
+    where id = p_request_id for update;
+  if not found then raise exception 'الطلب غير موجود'; end if;
+  if v_request.status <> 'pending' then raise exception 'تمت مراجعة هذا الطلب من قبل'; end if;
+
+  if p_approve then
+    select * into v_balance from public.employee_leave_balances
+      where employee_id = v_request.employee_id
+        and category_id = v_request.category_id for update;
+    if not found then raise exception 'لا يوجد رصيد مُعد لهذا الموظف'; end if;
+    v_available := v_balance.carryover + v_balance.accrued - v_balance.used;
+    if v_available < v_request.days then raise exception 'الرصيد المتاح غير كافٍ'; end if;
+
+    update public.employee_leave_balances
+      set used = used + v_request.days, updated_at = now()
+      where id = v_balance.id;
+    insert into public.leave_balance_transactions
+      (employee_id, category_id, request_id, transaction_type, amount, note, created_by)
+    values
+      (v_request.employee_id, v_request.category_id, v_request.id,
+       'usage', v_request.days, 'خصم إجازة معتمدة', v_user);
+  end if;
+
+  update public.leave_requests
+    set status = case when p_approve then 'approved' else 'rejected' end,
+        decided_by = v_user, decided_at = now(), decision_note = p_note
+    where id = v_request.id;
+end;
+$$;
+revoke all on function public.review_leave_request(uuid,boolean,text) from public;
+grant execute on function public.review_leave_request(uuid,boolean,text) to authenticated;
