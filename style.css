@@ -425,3 +425,91 @@ footer{padding:14px 8px;border-top:1px solid #e8e2d5}
  .employee-edit-form{grid-template-columns:1fr}
  .leave-tabs button,.employee-portal-tabs button{flex:1 1 calc(50% - 8px);min-width:0}
 }
+
+
+/* Enterprise HR dashboard refresh — December 2026 */
+:root{
+ --ink:#15243b;--muted:#718096;--navy:#142b4a;--navy-2:#1d3d63;
+ --gold:#c6a15a;--line:#e6ebf1;--canvas:#f3f6fa;--surface:#fff;
+ --soft:#f7f9fc;--shadow:0 8px 28px rgba(20,43,74,.055);
+ font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+}
+html,body{background:#f3f6fa}
+body{background:linear-gradient(180deg,#f7f9fc 0,#f1f4f8 100%);color:var(--ink);line-height:1.6}
+.shell{width:min(100% - 40px,1280px);margin:24px auto 30px}
+header{
+ min-height:100px;padding:20px 28px;margin-bottom:18px;border-radius:18px;
+ background:linear-gradient(112deg,#142b4a 0%,#1c3d64 74%,#244b70 100%);
+ box-shadow:0 12px 28px rgba(20,43,74,.14);border:1px solid #ffffff1c;
+}
+header:after{width:260px;height:260px;inset-inline-end:-65px;top:-155px;border-color:#ffffff18;box-shadow:0 0 0 34px #ffffff08,0 0 0 68px #ffffff06}
+.mark{width:54px;height:54px;flex-basis:54px;border-radius:14px;background:#ffffff16;border:1px solid #ffffff35;color:#e6c77e;font-size:26px}
+h1{font-size:25px;letter-spacing:0;font-weight:750}
+header p{font-size:13px;color:#dce6f1;letter-spacing:.2px}
+.panel{padding:28px;border-radius:17px;border:1px solid #e5eaf0;background:#fff;box-shadow:var(--shadow);margin-bottom:18px}
+#homePanel{padding:26px 28px;min-height:400px}
+.welcome{padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid #edf0f4}
+.welcome h2{font-size:21px;color:#152b47}
+.welcome #userEmail{font-size:13px;color:#7b8797}
+.welcome #roleText{font-size:12px}
+.dashboard-heading{padding-bottom:16px;margin-bottom:12px;border:0}
+.dashboard-heading h2{font-size:24px;font-weight:800;color:#152b47}
+.dashboard-heading #roleText{padding:7px 13px;border-radius:30px;background:#f5f0e4;border:1px solid #eadfc8;color:#715a2d}
+.dashboard-stats{gap:15px;margin:16px 0 30px}
+.dashboard-stat{min-height:132px;padding:20px;border:1px solid #e7ecf2;border-radius:15px;box-shadow:0 5px 18px rgba(25,48,77,.045);background:#fff}
+.dashboard-stat:before{width:3px;background:#c6a15a}
+.dashboard-stat span{font-size:12px;color:#6d7d90;font-weight:700}
+.dashboard-stat strong{font-size:34px;color:#162f50;font-weight:800;margin-top:4px}
+.dashboard-stat small{font-size:11px;color:#98a3b1}
+.dashboard-section-heading{margin:24px 0 13px}
+.dashboard-section-heading h3{font-size:16px;font-weight:800;color:#1b3556}
+.dashboard-section-heading p{font-size:12px;color:#8491a2;margin:3px 0 0}
+.dashboard-shortcuts{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px;margin:10px 0 24px}
+.shortcut-button{min-height:90px;padding:17px 19px;border:1px solid #e5eaf0;border-radius:15px;background:#fff;box-shadow:0 4px 15px rgba(20,43,74,.035)}
+.shortcut-button:hover{background:#fbfcfe;border-color:#d4bd88;box-shadow:0 8px 22px rgba(20,43,74,.075)}
+.shortcut-icon{width:46px;height:46px;flex-basis:46px;border-radius:13px;background:#f4f0e7;color:#8a6b31}
+.shortcut-button strong{font-size:14px;color:#1a3556}
+.shortcut-button small{font-size:11px;color:#8491a2}
+.shortcut-arrow{font-size:21px;color:#9a8356}
+.dashboard-pending{padding:19px 20px;border:1px solid #e6ebf1;border-radius:15px;background:#fbfcfe}
+.dashboard-pending .dashboard-section-heading{margin:0 0 12px}
+.employee-management{background:#fbfcfe;border-color:#e4eaf1;border-radius:16px;padding:22px}
+.section-title{border-color:#e9edf2}
+.section-title h2{font-size:18px}
+button{border-radius:10px;background:#1b3b60;box-shadow:0 4px 11px rgba(20,43,74,.12);font-weight:700}
+button:hover{background:#244b74}
+.secondary{background:#fff;color:#244464;border:1px solid #dce4ed;box-shadow:none}
+.secondary:hover{background:#f5f8fb;border-color:#c7d3df;box-shadow:none}
+input,select{border:1px solid #dce3eb;border-radius:10px;background:#fff;min-height:45px}
+label{font-size:12px;color:#52647a;font-weight:700}
+.tabs{background:#f3f6f9;border:1px solid #e5eaf0;border-radius:12px}
+.tabs button.active,.tabs button[aria-pressed="true"]{border-color:#d9c69e;color:#1a3556}
+.employee-item,.request-item{border:1px solid #e6ebf1;border-radius:13px;box-shadow:0 3px 10px rgba(20,43,74,.025)}
+.employee-item strong,.request-item strong{color:#1b385a}
+.notice{background:#f6f8fb;border:1px solid #e2e9f0;border-inline-start:3px solid #c6a15a;border-radius:12px}
+footer{color:#96a0ad;border-color:#e5eaf0;font-size:11px}
+#authPanel{border-top:3px solid #c6a15a}
+@media(max-width:850px){.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{width:calc(100% - 28px)}}
+@media(max-width:600px){
+ .shell{width:calc(100% - 20px);margin:12px auto}
+ header{min-height:82px;padding:15px 17px;border-radius:14px}
+ .mark{width:46px;height:46px;flex-basis:46px}
+ h1{font-size:20px}
+ header p{font-size:11px}
+ #homePanel{padding:18px 14px}
+ .panel{padding:18px 14px}
+ .welcome{gap:10px;align-items:flex-start}
+ .welcome .actions{width:100%;justify-content:flex-start}
+ .welcome .actions button{flex:1;padding:8px 9px;font-size:12px}
+ .dashboard-stats{gap:9px;margin:12px 0 23px}
+ .dashboard-stat{min-height:108px;padding:13px 12px;border-radius:12px}
+ .dashboard-stat strong{font-size:27px}
+ .dashboard-stat span{font-size:11px}
+ .dashboard-stat small{font-size:10px;line-height:1.4}
+ .dashboard-heading h2{font-size:21px}
+ .dashboard-shortcuts{grid-template-columns:1fr}
+ .shortcut-button{min-height:76px;padding:13px}
+ .dashboard-pending{padding:14px 12px}
+ .dashboard-pending .dashboard-section-heading{align-items:flex-start}
+ .dashboard-pending .dashboard-section-heading button{margin:0;padding:8px 10px;font-size:11px}
+}
