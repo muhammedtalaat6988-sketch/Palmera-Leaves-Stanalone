@@ -70,12 +70,24 @@
     const full_name=$("employeeName").value.trim(),department=$("employeeDepartment").value.trim();
     const email=$("employeeEmail").value.trim(),password=$("employeePassword").value;
     const role=$("employeeRole").value;
+    const opening={73:Number($("carry73").value||0),82:Number($("carry82").value||0),96:Number($("carry96").value||0)};
     if(!full_name||!department||!email||password.length<8)return say("employeeMessage","أكمل البيانات وتأكد أن كلمة المرور 8 أحرف على الأقل.");
-    if(role==="department_manager"&&department!=="الزراعة")return say("employeeMessage","صلاحية رئيس القسم مخصصة لقسم الزراعة فقط.");
+    if(Object.values(opening).some(v=>!Number.isFinite(v)||v<0))return say("employeeMessage","أرصدة الترحيل يجب أن تكون أرقامًا غير سالبة.");
+    if(role==="department_manager"&&department!=="الزراعة")return say("employeeMessage","صلاحية رئيس قسم الزراعة مخصصة لقسم الزراعة فقط.");
     const {data,error}=await client.functions.invoke("create-employee-account",{body:{full_name,department,email,password,role}});
     if(error)return say("employeeMessage","تعذر إنشاء الحساب: "+error.message);
     if(data?.error)return say("employeeMessage",data.error);
-    $("employeeForm").reset();say("employeeMessage","تم إنشاء حساب الموظف وربطه بملفه. يجب تغيير كلمة المرور عند أول دخول.",true);window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
+    const {data:categories,error:categoryError}=await client.from("leave_categories").select("id,code").in("code",[73,82,96]);
+    if(categoryError)return say("employeeMessage","تم إنشاء الحساب، لكن تعذر تحميل فئات الترحيل: "+categoryError.message);
+    for(const category of categories||[]){
+      const amount=opening[category.code]||0;
+      if(amount===0)continue;
+      const {error:balanceError}=await client.rpc("set_employee_leave_balance",{p_employee_id:data.employee_id,p_category_id:category.id,p_carryover:amount,p_accrued:0});
+      if(balanceError)return say("employeeMessage","تم إنشاء الحساب، لكن تعذر حفظ ترحيل الفئة "+category.code+": "+balanceError.message);
+    }
+    $("employeeForm").reset();["carry73","carry82","carry96"].forEach(id=>$(id).value="0");
+    say("employeeMessage","تم إنشاء حساب الموظف وربطه بملفه وحفظ أرصدة الترحيل المدخلة. يجب تغيير كلمة المرور عند أول دخول.",true);
+    window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
   });
   $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
   client.auth.onAuthStateChange(()=>{setTimeout(refresh,0);});refresh();
