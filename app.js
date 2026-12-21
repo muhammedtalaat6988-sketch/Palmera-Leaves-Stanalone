@@ -1,6 +1,15 @@
 (() => {
   const cfg=window.APP_CONFIG, client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
   const $=id=>document.getElementById(id);
+  let installPrompt=null;
+  const installButton=$("installApp");
+  if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.warn("Service worker registration failed:",error)));}
+  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;if(installButton)installButton.textContent="تثبيت التطبيق على الجهاز";});
+  window.addEventListener("appinstalled",()=>{installPrompt=null;if(installButton)installButton.classList.add("hidden");if($("installMessage"))$("installMessage").textContent="تم تثبيت تطبيق بالميرا على جهازك.";});
+  if(installButton)installButton.addEventListener("click",async()=>{
+    if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if($("installMessage"))$("installMessage").textContent=choice?.outcome==="accepted"?"جارٍ تثبيت التطبيق…":"يمكنك تثبيته لاحقًا من قائمة المتصفح.";return;}
+    if($("installMessage"))$("installMessage").textContent="من قائمة المتصفح ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الرابط في Google Chrome وحدّث الصفحة بعد قليل.";
+  });
   const panels=["authPanel","changePanel","homePanel"];
   const show=id=>panels.forEach(x=>$(x).classList.toggle("hidden",x!==id));
   const say=(id,msg,ok=false)=>{ $(id).textContent=msg; $(id).style.color=ok?"#17634d":"#a13d32"; };
@@ -113,6 +122,11 @@
     $("cancelChangePassword").classList.toggle("hidden",!profile||!!profile.must_change_password);
     if(!profile||profile.must_change_password){show("changePanel");return;}
     currentProfile=profile; const employeeArea=$("employeeLeaveArea"); if(employeeArea) employeeArea.classList.toggle("hidden",profile.role!=="employee"); $("userEmail").textContent=session.user.email||"";
+    let displayName=session.user.user_metadata?.full_name||session.user.user_metadata?.name||"";
+    const {data:employeeProfile}=await client.from("employees").select("full_name").eq("auth_user_id",session.user.id).maybeSingle();
+    if(employeeProfile?.full_name)displayName=employeeProfile.full_name;
+    if(!displayName)displayName=profile.role==="admin"?"المدير العام":profile.role==="department_manager"?"رئيس قسم "+(profile.managed_department||"الزراعة"):"الموظف";
+    $("welcomeName").textContent="مرحباً، "+displayName;
     $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":profile.role==="department_manager"?"صلاحية: رئيس قسم "+(profile.managed_department||""):"صلاحية: موظف";
     show("homePanel");
     window.dispatchEvent(new Event("palmera:session-ready"));
