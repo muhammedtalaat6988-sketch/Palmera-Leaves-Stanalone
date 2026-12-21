@@ -328,3 +328,10 @@ footer{padding:14px 8px;border-top:1px solid #e8e2d5}
  .employee-overview{grid-template-columns:1fr}
  .employee-stat{flex-direction:row;justify-content:space-between;align-items:center;text-align:right}
 }
+
+.request-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.request-overview article{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 15px;border:1px solid #e8e1d4;border-radius:13px;background:#fff}
+.request-overview span{font-size:12px;color:var(--muted);font-weight:650}
+.request-overview strong{font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+.request-tools{grid-template-columns:minmax(220px,1fr) minmax(170px,240px)}
+@media(max-width:700px){.request-overview{gap:6px}.request-overview article{padding:10px 8px;flex-direction:column;align-items:center;text-align:center}.request-overview span{font-size:10px}.request-overview strong{font-size:20px}.request-tools{grid-template-columns:1fr}}
