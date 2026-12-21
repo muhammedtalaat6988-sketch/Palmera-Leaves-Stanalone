@@ -232,5 +232,6 @@ async function loadMyLeaveData(employeeId){
  });
 }
 window.addEventListener("palmera:employees-updated",refreshStaff);
+window.addEventListener("palmera:session-ready",()=>setTimeout(init,0));
 db.auth.onAuthStateChange(()=>setTimeout(init,100));init();
 })();
