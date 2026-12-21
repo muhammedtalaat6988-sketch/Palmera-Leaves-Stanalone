@@ -84,26 +84,10 @@ async function saveBalance(ev){
  const employee_id=$("balanceEmp").value,category_id=Number($("balanceType").value);
  const carryover=Number($("balanceCarry").value),accrued=Number($("balanceAccrued").value);
  if(carryover<0||accrued<0)return msg("لا يمكن إدخال رصيد سالب.");
- const {data:existing,error:findError}=await db.from("employee_leave_balances").select("id,carryover,accrued,used").eq("employee_id",employee_id).eq("category_id",category_id).maybeSingle();
- if(findError)return msg("تعذر قراءة الرصيد: "+findError.message);
- let result;
- if(existing){
-  result=await db.from("employee_leave_balances").update({carryover,accrued,updated_at:new Date().toISOString()}).eq("id",existing.id);
- }else{
-  result=await db.from("employee_leave_balances").insert({employee_id,category_id,carryover,accrued,used:0});
- }
- if(result.error)return msg("تعذر حفظ الرصيد: "+result.error.message);
- const {data:{user}}=await db.auth.getUser();
- const carryDelta=carryover-Number(existing?.carryover||0), accruedDelta=accrued-Number(existing?.accrued||0);
- const movements=[];
- if(carryDelta!==0)movements.push({employee_id,category_id,transaction_type:"adjustment",amount:carryDelta,note:"تعديل الرصيد المرحّل",created_by:user.id});
- if(accruedDelta!==0)movements.push({employee_id,category_id,transaction_type:"adjustment",amount:accruedDelta,note:"تعديل الرصيد المستحق",created_by:user.id});
- if(movements.length){
-  const {error:logError}=await db.from("leave_balance_transactions").insert(movements);
-  if(logError)return msg("تم حفظ الرصيد لكن تعذر تسجيل الحركة: "+logError.message);
- }
+ const {error}=await db.rpc("set_employee_leave_balance",{p_employee_id:employee_id,p_category_id:category_id,p_carryover:carryover,p_accrued:accrued});
+ if(error)return msg("تعذر حفظ الرصيد: "+error.message);
  $("balanceForm").reset();$("balanceCarry").value="0";$("balanceAccrued").value="0";
- msg("تم حفظ الرصيد.");await loadBalances();
+ msg("تم حفظ الرصيد وتسجيل حركاته معاً.");await loadBalances();
 }
 async function loadBalances(){
  const box=$("leaveBalanceRows");if(!box)return;box.textContent="جارٍ تحميل الأرصدة…";
