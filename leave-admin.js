@@ -16,10 +16,18 @@ function mount(){
  <label>من تاريخ<input id="leaveFrom" type="date" required></label><label>إلى تاريخ<input id="leaveTo" type="date" required></label>
  <label>عدد الأيام<input id="leaveDays" type="number" min=".5" step=".5" required></label><label>السبب<input id="leaveReason" maxlength="500"></label><button class="wide" type="submit">حفظ الطلب</button></form></section>
  <section id="leaveQueue" class="hidden"><h2>طلبات الإجازة</h2><div id="leaveRequests" class="employee-list">جارٍ التحميل…</div></section>
- <section id="leaveBalances" class="hidden"><h2>أرصدة الموظفين</h2><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section>`;
+ <section id="leaveBalances" class="hidden"><h2>إعداد رصيد موظف</h2>
+ <form id="balanceForm" class="form-grid">
+ <label>الموظف<select id="balanceEmp" required><option value="">اختر الموظف</option></select></label>
+ <label>نوع الإجازة<select id="balanceType" required><option value="">اختر النوع</option></select></label>
+ <label>الرصيد المرحّل<input id="balanceCarry" type="number" min="0" step=".01" value="0" required></label>
+ <label>الرصيد المستحق الحالي<input id="balanceAccrued" type="number" min="0" step=".01" value="0" required></label>
+ <button class="wide" type="submit">حفظ الرصيد</button></form>
+ <p class="muted">أدخل الترحيل والاستحقاق الفعليين. لا يحسب النظام استحقاقًا تلقائيًا قبل ضبط قواعد كل فئة.</p>
+ <h2>أرصدة الموظفين</h2><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section>`;
  area.append(root);
  root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{["new","queue","balances"].forEach(v=>$("leave"+({new:"New",queue:"Queue",balances:"Balances"}[v])).classList.toggle("hidden",v!==b.dataset.view));}));
- $("leaveForm").addEventListener("submit",saveRequest);
+ $("leaveForm").addEventListener("submit",saveRequest);\n $("balanceForm").addEventListener("submit",saveBalance);
 }
 async function init(){
  const {data:{session}}=await db.auth.getSession();if(!session)return;
@@ -33,7 +41,7 @@ async function init(){
  if(e.error||c.error){msg("لم يتم تشغيل جداول الإجازات بعد. يلزم تنفيذ ملف supabase/leave-management.sql في Supabase SQL Editor.");return;}
  staff=e.data||[];types=c.data||[];
  staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+(x.department?" · "+x.department:"");$("leaveEmp").append(o);});
- types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);});
+ types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});\n staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name;$("balanceEmp").append(o);});
  await Promise.all([loadRequests(),loadBalances()]);
 }
 async function saveRequest(ev){
@@ -62,6 +70,28 @@ async function decide(r,status,button){
  if(error){msg("تعذر مراجعة الطلب: "+error.message);button.disabled=false;return;}
  msg(status==="approved"?"تمت الموافقة وخصم الأيام وتسجيل الحركة معاً.":"تم رفض الطلب.");
  await loadRequests();await loadBalances();
+}
+async function saveBalance(ev){
+ ev.preventDefault();
+ const employee_id=$("balanceEmp").value,category_id=Number($("balanceType").value);
+ const carryover=Number($("balanceCarry").value),accrued=Number($("balanceAccrued").value);
+ if(carryover<0||accrued<0)return msg("لا يمكن إدخال رصيد سالب.");
+ const {data:existing,error:findError}=await db.from("employee_leave_balances").select("id,carryover,accrued,used").eq("employee_id",employee_id).eq("category_id",category_id).maybeSingle();
+ if(findError)return msg("تعذر قراءة الرصيد: "+findError.message);
+ let result;
+ if(existing){
+  result=await db.from("employee_leave_balances").update({carryover,accrued,updated_at:new Date().toISOString()}).eq("id",existing.id);
+ }else{
+  result=await db.from("employee_leave_balances").insert({employee_id,category_id,carryover,accrued,used:0});
+ }
+ if(result.error)return msg("تعذر حفظ الرصيد: "+result.error.message);
+ const {data:{user}}=await db.auth.getUser();
+ await db.from("leave_balance_transactions").insert([
+  {employee_id,category_id,transaction_type:"adjustment",amount:carryover,note:"إعداد/تحديث الرصيد المرحّل",created_by:user.id},
+  {employee_id,category_id,transaction_type:"adjustment",amount:accrued,note:"إعداد/تحديث الرصيد المستحق",created_by:user.id}
+ ]);
+ $("balanceForm").reset();$("balanceCarry").value="0";$("balanceAccrued").value="0";
+ msg("تم حفظ الرصيد.");await loadBalances();
 }
 async function loadBalances(){
  const box=$("leaveBalanceRows");if(!box)return;box.textContent="جارٍ تحميل الأرصدة…";
