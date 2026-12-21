@@ -122,12 +122,15 @@ async function exportReport(kind){
  catch(e){msg("تعذر تصدير التقرير: "+e.message);}
 }
 async function printReport(kind){
+ const w=window.open("","_blank");
+ if(!w){msg("اسمح بفتح النوافذ المنبثقة للطباعة ثم حاول مرة أخرى.");return;}
+ w.document.write("<!doctype html><html lang='ar' dir='rtl'><meta charset='utf-8'><title>جارٍ تجهيز التقرير</title><body style='font-family:Tahoma,Arial;padding:24px'>جارٍ تجهيز التقرير للطباعة…</body></html>");
  try{
   const r=await reportData(kind),table="<table><thead><tr>"+r.headers.map(x=>"<th>"+esc(x)+"</th>").join("")+"</tr></thead><tbody>"+r.rows.map(row=>"<tr>"+row.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-  const w=window.open("","_blank");if(!w){msg("اسمح بفتح النوافذ المنبثقة للطباعة ثم حاول مرة أخرى.");return;}
+  w.document.open();
   w.document.write("<!doctype html><html lang='ar' dir='rtl'><meta charset='utf-8'><title>"+esc(r.title)+"</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#17312d}h1{font-size:22px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:7px;text-align:right}th{background:#e9f1ec}@media print{body{padding:0}tr{break-inside:avoid}}</style><h1>"+esc(r.title)+"</h1><p>تاريخ الطباعة: "+new Date().toLocaleDateString("ar-EG")+"</p>"+table+"<script>window.onload=()=>window.print()<\\/script></html>");
   w.document.close();msg("تم فتح نسخة الطباعة.");
- }catch(e){msg("تعذرت الطباعة: "+e.message);}
+ }catch(e){w.close();msg("تعذرت الطباعة: "+e.message);}
 }
 async function loadRequests(){
  const box=$("leaveRequests");if(!box)return;box.textContent="جارٍ تحميل الطلبات…";
