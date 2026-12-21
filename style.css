@@ -39,6 +39,12 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 form>button{min-width:150px}
 .secondary{width:auto;margin:0;background:#e8f5ff;color:#125f9d;padding:9px 15px;box-shadow:none;border:1px solid #d7e9e6}
 .secondary:hover{background:#d8edff;box-shadow:none}
+.danger{background:linear-gradient(120deg,#c43d50,#a9273d);color:#fff;box-shadow:0 5px 13px #b52d4520}
+.danger:hover{filter:brightness(1.06);box-shadow:0 7px 17px #b52d4529}
+.employee-item .actions{flex:0 0 auto;display:flex;gap:7px;flex-wrap:wrap}
+.employee-item .actions button{margin:0;min-height:40px;padding:8px 12px}
+@media(max-width:480px){.employee-item .actions{width:100%}.employee-item .actions button{flex:1}}
+
 .message{min-height:22px;color:var(--danger);margin:12px 0 0;font-size:14px;font-weight:650}
 .hidden{display:none!important}
 .notice{padding:16px 18px;background:#eaf6ff;border:1px solid #d3eaff;border-inline-start:4px solid var(--brand);border-radius:13px;line-height:1.8;margin-top:12px;color:#245477}
