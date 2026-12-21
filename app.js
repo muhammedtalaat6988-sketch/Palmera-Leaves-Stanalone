@@ -17,13 +17,26 @@
       const name=document.createElement("strong"); name.textContent=emp.full_name;
       const meta=document.createElement("small"); meta.textContent=(emp.department||"بدون قسم")+" · "+(emp.is_active?"نشط":"موقوف");
       info.append(name,meta);
+      const actions=document.createElement("div"); actions.className="actions";
       const btn=document.createElement("button"); btn.type="button"; btn.className="secondary"; btn.textContent=emp.is_active?"إيقاف":"تفعيل";
       btn.addEventListener("click",async()=>{
         btn.disabled=true;
         const {error}=await client.from("employees").update({is_active:!emp.is_active}).eq("id",emp.id);
         if(error) say("employeeMessage","تعذر تحديث الموظف: "+error.message); else {say("employeeMessage","تم تحديث حالة الموظف.",true);window.dispatchEvent(new Event("palmera:employees-updated"));loadEmployees();}
       });
-      item.append(info,btn); list.append(item);
+      const del=document.createElement("button"); del.type="button"; del.className="danger"; del.textContent="حذف نهائي";
+      del.addEventListener("click",async()=>{
+        const warning="تنبيه: سيتم حذف الموظف «"+emp.full_name+"» نهائيًا، بما في ذلك حساب الدخول وطلبات الإجازة والأرصدة وحركات الرصيد. لا يمكن التراجع عن الحذف.\n\nهل أنت متأكد؟";
+        if(!window.confirm(warning))return;
+        del.disabled=true;btn.disabled=true;say("employeeMessage","جارٍ حذف الموظف وبياناته…",true);
+        const {data,error}=await client.functions.invoke("delete-employee",{body:{employee_id:emp.id}});
+        if(error){say("employeeMessage","تعذر حذف الموظف: "+error.message);del.disabled=false;btn.disabled=false;return;}
+        if(data?.error){say("employeeMessage",data.error);del.disabled=false;btn.disabled=false;return;}
+        if(data?.warning){say("employeeMessage",data.warning);await loadEmployees();return;}
+        say("employeeMessage","تم حذف الموظف «"+(data?.employee_name||emp.full_name)+"» وحساب الدخول وبيانات الإجازات نهائيًا.",true);
+        window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
+      });
+      actions.append(btn,del);item.append(info,actions);list.append(item);
     });
   }
   async function refresh(){
