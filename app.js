@@ -39,6 +39,7 @@
     $("adminArea").classList.toggle("hidden",!canManage);
     $("employeeNotice").classList.toggle("hidden",canManage);
     const deptInput=$("employeeDepartment");
+    $("employeeForm").classList.toggle("hidden",profile.role!=="admin");
     if(profile.role==="department_manager"){
       deptInput.value=profile.managed_department||"الزراعة";
       deptInput.readOnly=true;
@@ -67,10 +68,13 @@
   $("employeeForm").addEventListener("submit",async e=>{
     e.preventDefault();say("employeeMessage","جارٍ حفظ الموظف…",true);
     const full_name=$("employeeName").value.trim(),department=$("employeeDepartment").value.trim();
-    if(!full_name)return say("employeeMessage","اكتب اسم الموظف.");
-    const {error}=await client.from("employees").insert({full_name,department:department||null});
-    if(error)return say("employeeMessage","تعذر إضافة الموظف: "+error.message);
-    $("employeeForm").reset();say("employeeMessage","تمت إضافة الموظف.",true);window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
+    const email=$("employeeEmail").value.trim(),password=$("employeePassword").value;
+    const role=$("employeeRole").value;
+    if(!full_name||!department||!email||password.length<8)return say("employeeMessage","أكمل البيانات وتأكد أن كلمة المرور 8 أحرف على الأقل.");
+    const {data,error}=await client.functions.invoke("create-employee-account",{body:{full_name,department,email,password,role}});
+    if(error)return say("employeeMessage","تعذر إنشاء الحساب: "+error.message);
+    if(data?.error)return say("employeeMessage",data.error);
+    $("employeeForm").reset();say("employeeMessage","تم إنشاء حساب الموظف وربطه بملفه. يجب تغيير كلمة المرور عند أول دخول.",true);window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
   });
   $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
   client.auth.onAuthStateChange(()=>{setTimeout(refresh,0);});refresh();
