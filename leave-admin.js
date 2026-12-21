@@ -15,7 +15,7 @@ function mount(){
  <label>نوع الإجازة<select id="leaveType" required><option value="">اختر النوع</option></select></label>
  <label>من تاريخ<input id="leaveFrom" type="date" required></label><label>إلى تاريخ<input id="leaveTo" type="date" required></label>
  <label>عدد الأيام<input id="leaveDays" type="number" min=".5" step=".5" required></label><label>السبب<input id="leaveReason" maxlength="500"></label><button class="wide" type="submit">حفظ الطلب</button></form></section>
- <section id="leaveQueue" class="hidden"><h2>طلبات الإجازة</h2><div id="leaveRequests" class="employee-list">جارٍ التحميل…</div></section>
+ <section id="leaveQueue" class="hidden"><div class="report-head"><h2>طلبات الإجازة</h2><div class="report-actions"><button type="button" class="secondary" id="exportRequests">تصدير Excel</button><button type="button" class="secondary" id="printRequests">طباعة</button></div></div><div id="leaveRequests" class="employee-list">جارٍ التحميل…</div></section>
  <section id="leaveBalances" class="hidden"><h2>إعداد رصيد موظف</h2>
  <form id="balanceForm" class="form-grid">
  <label>الموظف<select id="balanceEmp" required><option value="">اختر الموظف</option></select></label>
@@ -24,11 +24,15 @@ function mount(){
  <label>الرصيد المستحق الحالي<input id="balanceAccrued" type="number" min="0" step=".01" value="0" required></label>
  <button class="wide" type="submit">حفظ الرصيد</button></form>
  <p class="muted">أدخل رصيد الترحيل فقط عند الحاجة. بعد ضبط الاستحقاق الشهري لكل فئة، يضيفه النظام تلقائيًا في أول كل شهر بدءًا من الشهر التالي لإضافة الموظف.</p>
- <h2>أرصدة الموظفين</h2><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
+ <div class="report-head"><h2>أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
  area.append(root);
  root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{const map={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",categories:"leaveCategories"};Object.entries(map).forEach(([v,id])=>$(id).classList.toggle("hidden",v!==b.dataset.view));}));
  $("leaveForm").addEventListener("submit",saveRequest);
  $("balanceForm").addEventListener("submit",saveBalance);
+ $("exportRequests").addEventListener("click",()=>exportReport("requests"));
+ $("printRequests").addEventListener("click",()=>printReport("requests"));
+ $("exportBalances").addEventListener("click",()=>exportReport("balances"));
+ $("printBalances").addEventListener("click",()=>printReport("balances"));
 }
 function fillEmployeeOptions(){
  ["leaveEmp","balanceEmp"].forEach(id=>{const el=$(id);if(!el)return;const selected=el.value;el.replaceChildren(new Option("اختر الموظف",""));staff.forEach(x=>{const o=new Option(x.full_name+(x.department?" · "+x.department:""),x.id);el.append(o);});if(staff.some(x=>x.id===selected))el.value=selected;});
@@ -93,6 +97,37 @@ async function saveRequest(ev){
  const {error}=await db.from("leave_requests").insert({employee_id:$("leaveEmp").value,category_id:Number($("leaveType").value),start_date:from,end_date:to,days,reason:$("leaveReason").value.trim()||null,requested_by:user.id});
  if(error)return msg("تعذر حفظ الطلب: "+error.message);
  $("leaveForm").reset();msg("تم تسجيل الطلب بنجاح.");await loadRequests();
+}
+
+function csvCell(value){return '"'+String(value??"").replace(/"/g,'""')+'"';}
+function downloadCsv(filename,headers,rows){
+ const csv="\\uFEFF"+[headers,...rows].map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+async function reportData(kind){
+ if(kind==="requests"){
+  const {data,error}=await db.from("leave_requests").select("start_date,end_date,days,reason,status,employees(full_name,department),leave_categories(code,name)").order("created_at",{ascending:false});
+  if(error)throw error;
+  const rows=(data||[]).map(x=>[x.employees?.full_name,x.employees?.department,x.leave_categories?.code,x.leave_categories?.name,x.start_date,x.end_date,x.days,({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"})[x.status]||x.status,x.reason||""]);
+  return {title:"تقرير طلبات الإجازات",headers:["الموظف","القسم","كود الفئة","نوع الإجازة","من تاريخ","إلى تاريخ","عدد الأيام","الحالة","السبب"],rows};
+ }
+ const {data,error}=await db.from("employee_leave_balances").select("carryover,accrued,used,employees(full_name,department),leave_categories(code,name)").order("employee_id");
+ if(error)throw error;
+ const rows=(data||[]).map(x=>[x.employees?.full_name,x.employees?.department,x.leave_categories?.code,x.leave_categories?.name,x.carryover,x.accrued,x.used,Number(x.carryover)+Number(x.accrued)-Number(x.used)]);
+ return {title:"تقرير أرصدة الإجازات",headers:["الموظف","القسم","كود الفئة","نوع الإجازة","الرصيد المرحّل","الرصيد المستحق","المستخدم","المتاح"],rows};
+}
+async function exportReport(kind){
+ try{const r=await reportData(kind);downloadCsv(kind==="requests"?"طلبات-الإجازات.csv":"أرصدة-الإجازات.csv",r.headers,r.rows);msg("تم تجهيز ملف Excel بصيغة CSV وبدعم اللغة العربية.");}
+ catch(e){msg("تعذر تصدير التقرير: "+e.message);}
+}
+async function printReport(kind){
+ try{
+  const r=await reportData(kind),table="<table><thead><tr>"+r.headers.map(x=>"<th>"+esc(x)+"</th>").join("")+"</tr></thead><tbody>"+r.rows.map(row=>"<tr>"+row.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+  const w=window.open("","_blank");if(!w){msg("اسمح بفتح النوافذ المنبثقة للطباعة ثم حاول مرة أخرى.");return;}
+  w.document.write("<!doctype html><html lang='ar' dir='rtl'><meta charset='utf-8'><title>"+esc(r.title)+"</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#17312d}h1{font-size:22px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:7px;text-align:right}th{background:#e9f1ec}@media print{body{padding:0}tr{break-inside:avoid}}</style><h1>"+esc(r.title)+"</h1><p>تاريخ الطباعة: "+new Date().toLocaleDateString("ar-EG")+"</p>"+table+"<script>window.onload=()=>window.print()<\\/script></html>");
+  w.document.close();msg("تم فتح نسخة الطباعة.");
+ }catch(e){msg("تعذرت الطباعة: "+e.message);}
 }
 async function loadRequests(){
  const box=$("leaveRequests");if(!box)return;box.textContent="جارٍ تحميل الطلبات…";
