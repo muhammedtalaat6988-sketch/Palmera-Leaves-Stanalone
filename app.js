@@ -21,7 +21,7 @@
       btn.addEventListener("click",async()=>{
         btn.disabled=true;
         const {error}=await client.from("employees").update({is_active:!emp.is_active}).eq("id",emp.id);
-        if(error) say("employeeMessage","تعذر تحديث الموظف: "+error.message); else {say("employeeMessage","تم تحديث حالة الموظف.",true);loadEmployees();}
+        if(error) say("employeeMessage","تعذر تحديث الموظف: "+error.message); else {say("employeeMessage","تم تحديث حالة الموظف.",true);window.dispatchEvent(new Event("palmera:employees-updated"));loadEmployees();}
       });
       item.append(info,btn); list.append(item);
     });
@@ -60,7 +60,7 @@
     if(!full_name)return say("employeeMessage","اكتب اسم الموظف.");
     const {error}=await client.from("employees").insert({full_name,department:department||null});
     if(error)return say("employeeMessage","تعذر إضافة الموظف: "+error.message);
-    $("employeeForm").reset();say("employeeMessage","تمت إضافة الموظف.",true);await loadEmployees();
+    $("employeeForm").reset();say("employeeMessage","تمت إضافة الموظف.",true);window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
   });
   $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
   client.auth.onAuthStateChange(()=>{setTimeout(refresh,0);});refresh();
