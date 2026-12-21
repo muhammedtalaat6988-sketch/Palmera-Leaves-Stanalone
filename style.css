@@ -335,3 +335,8 @@ footer{padding:14px 8px;border-top:1px solid #e8e2d5}
 .request-overview strong{font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
 .request-tools{grid-template-columns:minmax(220px,1fr) minmax(170px,240px)}
 @media(max-width:700px){.request-overview{gap:6px}.request-overview article{padding:10px 8px;flex-direction:column;align-items:center;text-align:center}.request-overview span{font-size:10px}.request-overview strong{font-size:20px}.request-tools{grid-template-columns:1fr}}
+
+/* Separate manager leave workspace from the main dashboard */
+#leaveManagementPanel{margin-top:14px}
+#leaveManagementPanel #leaveManager{padding-top:4px}
+#toggleLeaveManagement[aria-expanded="true"] .shortcut-arrow{transform:rotate(180deg)}
