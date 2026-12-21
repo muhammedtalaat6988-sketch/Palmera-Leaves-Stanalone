@@ -135,7 +135,9 @@
     }
     if(canManage) await loadEmployees();
   }
-  $("enablePasskey").addEventListener("click",enablePasskey);\n  $("passkeyLogin").addEventListener("click",loginWithPasskey);\n  $("loginForm").addEventListener("submit",async e=>{
+  $("enablePasskey").addEventListener("click",enablePasskey);
+  $("passkeyLogin").addEventListener("click",loginWithPasskey);
+  $("loginForm").addEventListener("submit",async e=>{
     e.preventDefault();say("message","جارٍ تسجيل الدخول…",true);
     const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
     if(error){say("message","تعذر تسجيل الدخول: "+error.message);return;} await refresh();
