@@ -1,41 +1,67 @@
 (() => {
-  const cfg = window.APP_CONFIG;
-  const client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
-  const $ = id => document.getElementById(id);
-  const show = id => ["authPanel","changePanel","homePanel"].forEach(x => $(x).classList.toggle("hidden", x !== id));
-  const say = (id, text, ok=false) => { $(id).textContent = text; $(id).style.color = ok ? "#17634d" : "#a13d32"; };
-
-  async function refresh() {
-    const { data: { session } } = await client.auth.getSession();
-    if (!session) { show("authPanel"); return; }
-    const { data: profile } = await client.from("profiles").select("role,must_change_password").eq("id", session.user.id).maybeSingle();
-    if (!profile || profile.must_change_password) { show("changePanel"); return; }
-    $("userEmail").textContent = session.user.email || "";
-    $("roleText").textContent = profile.role === "admin" ? "صلاحية: المدير العام" : "صلاحية: موظف";
-    show("homePanel");
+  const cfg=window.APP_CONFIG, client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
+  const $=id=>document.getElementById(id);
+  const panels=["authPanel","changePanel","homePanel"];
+  const show=id=>panels.forEach(x=>$(x).classList.toggle("hidden",x!==id));
+  const say=(id,msg,ok=false)=>{ $(id).textContent=msg; $(id).style.color=ok?"#17634d":"#a13d32"; };
+  let currentProfile=null;
+  async function loadEmployees(){
+    const list=$("employeeList"); list.textContent="جارٍ تحميل الموظفين…";
+    const {data,error}=await client.from("employees").select("id,full_name,department,is_active").order("created_at",{ascending:false});
+    if(error){list.textContent="تعذر تحميل الموظفين: "+error.message;return;}
+    list.replaceChildren();
+    if(!data.length){list.textContent="لا يوجد موظفون مضافون حتى الآن.";return;}
+    data.forEach(emp=>{
+      const item=document.createElement("div"); item.className="employee-item";
+      const info=document.createElement("div");
+      const name=document.createElement("strong"); name.textContent=emp.full_name;
+      const meta=document.createElement("small"); meta.textContent=(emp.department||"بدون قسم")+" · "+(emp.is_active?"نشط":"موقوف");
+      info.append(name,meta);
+      const btn=document.createElement("button"); btn.type="button"; btn.className="secondary"; btn.textContent=emp.is_active?"إيقاف":"تفعيل";
+      btn.addEventListener("click",async()=>{
+        btn.disabled=true;
+        const {error}=await client.from("employees").update({is_active:!emp.is_active}).eq("id",emp.id);
+        if(error) say("employeeMessage","تعذر تحديث الموظف: "+error.message); else {say("employeeMessage","تم تحديث حالة الموظف.",true);loadEmployees();}
+      });
+      item.append(info,btn); list.append(item);
+    });
   }
-
-  $("loginForm").addEventListener("submit", async e => {
-    e.preventDefault(); say("message","جارٍ تسجيل الدخول…",true);
-    const { error } = await client.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
-    if (error) { say("message","تعذر تسجيل الدخول: " + error.message); return; }
-    await refresh();
+  async function refresh(){
+    const {data:{session}}=await client.auth.getSession();
+    if(!session){currentProfile=null;show("authPanel");return;}
+    const {data:profile,error}=await client.from("profiles").select("role,must_change_password").eq("id",session.user.id).maybeSingle();
+    if(error){show("homePanel");$("roleText").textContent="تعذر قراءة صلاحيات الحساب: "+error.message;return;}
+    if(!profile||profile.must_change_password){show("changePanel");return;}
+    currentProfile=profile; $("userEmail").textContent=session.user.email||"";
+    $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":"صلاحية: موظف";
+    show("homePanel");
+    $("adminArea").classList.toggle("hidden",profile.role!=="admin");
+    $("employeeNotice").classList.toggle("hidden",profile.role==="admin");
+    if(profile.role==="admin") await loadEmployees();
+  }
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();say("message","جارٍ تسجيل الدخول…",true);
+    const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+    if(error){say("message","تعذر تسجيل الدخول: "+error.message);return;} await refresh();
   });
-
-  $("changeForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const a = $("newPassword").value, b = $("confirmPassword").value;
-    if (a.length < 8) return say("changeMessage","كلمة المرور يجب ألا تقل عن 8 أحرف.");
-    if (a !== b) return say("changeMessage","كلمتا المرور غير متطابقتين.");
-    const { data: { user } } = await client.auth.getUser();
-    const { error: passError } = await client.auth.updateUser({ password: a });
-    if (passError) return say("changeMessage",passError.message);
-    const { error } = await client.from("profiles").update({ must_change_password:false }).eq("id", user.id);
-    if (error) return say("changeMessage","تم تغيير كلمة المرور، لكن تعذر تحديث حالة الحساب. تواصل مع المدير.");
-    say("changeMessage","تم تغيير كلمة المرور بنجاح.",true); await refresh();
+  $("changeForm").addEventListener("submit",async e=>{
+    e.preventDefault();const a=$("newPassword").value,b=$("confirmPassword").value;
+    if(a.length<8)return say("changeMessage","كلمة المرور يجب ألا تقل عن 8 أحرف.");
+    if(a!==b)return say("changeMessage","كلمتا المرور غير متطابقتين.");
+    const {data:{user}}=await client.auth.getUser();
+    const {error:pe}=await client.auth.updateUser({password:a});if(pe)return say("changeMessage",pe.message);
+    const {error}=await client.from("profiles").update({must_change_password:false}).eq("id",user.id);
+    if(error)return say("changeMessage","تم تغيير كلمة المرور، لكن تعذر تحديث حالة الحساب: "+error.message);
+    say("changeMessage","تم تغيير كلمة المرور بنجاح.",true);await refresh();
   });
-
-  $("logout").addEventListener("click", async () => { await client.auth.signOut(); await refresh(); });
-  client.auth.onAuthStateChange(() => { setTimeout(refresh,0); });
-  refresh();
+  $("employeeForm").addEventListener("submit",async e=>{
+    e.preventDefault();say("employeeMessage","جارٍ حفظ الموظف…",true);
+    const full_name=$("employeeName").value.trim(),department=$("employeeDepartment").value.trim();
+    if(!full_name)return say("employeeMessage","اكتب اسم الموظف.");
+    const {error}=await client.from("employees").insert({full_name,department:department||null});
+    if(error)return say("employeeMessage","تعذر إضافة الموظف: "+error.message);
+    $("employeeForm").reset();say("employeeMessage","تمت إضافة الموظف.",true);await loadEmployees();
+  });
+  $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
+  client.auth.onAuthStateChange(()=>{setTimeout(refresh,0);});refresh();
 })();
