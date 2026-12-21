@@ -84,8 +84,8 @@
     renderEmployees();
   }
   function exportEmployees(){
-    const rows=employeeRecords.map(x=>[x.full_name,x.department,x.is_active?"نشط":"موقوف"]);
-    const csv="\uFEFF"+[["اسم الموظف","القسم","حالة الحساب"],...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const rows=employeeRecords.map(x=>[x.full_name,x.department,x.job_title||"",x.hire_date||"",x.is_active?"نشط":"موقوف"]);
+    const csv="\uFEFF"+[["اسم الموظف","القسم","المسمى الوظيفي","تاريخ التعيين","حالة الحساب"],...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="قائمة-موظفي-بالميرا.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
   }
