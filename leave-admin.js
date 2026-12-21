@@ -2,13 +2,13 @@
 "use strict";
 const cfg=window.APP_CONFIG,db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
-let staff=[],types=[];
+let staff=[],types=[],activeRole="employee";
 const msg=(s)=>{const el=$("leaveMsg");if(el)el.textContent=s;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function mount(){
  const area=$("adminArea");if(!area||$("leaveManager"))return;
  const root=document.createElement("section");root.id="leaveManager";root.innerHTML=`
- <div class="tabs" style="margin-top:24px"><button type="button" data-view="new">طلب إجازة</button><button type="button" data-view="queue">مراجعة الطلبات</button><button type="button" data-view="balances">الأرصدة</button></div>
+ <div class="tabs" style="margin-top:24px"><button type="button" data-view="new">طلب إجازة</button><button type="button" data-view="queue">مراجعة الطلبات</button><button type="button" data-view="balances">الأرصدة</button><button type="button" data-view="categories" id="categorySettingsTab">إعداد أنواع الإجازات</button></div>
  <div id="leaveMsg" class="message" role="status"></div>
  <section id="leaveNew"><h2>تسجيل طلب إجازة لموظف</h2><form id="leaveForm" class="form-grid">
  <label>الموظف<select id="leaveEmp" required><option value="">اختر الموظف</option></select></label>
@@ -24,9 +24,9 @@ function mount(){
  <label>الرصيد المستحق الحالي<input id="balanceAccrued" type="number" min="0" step=".01" value="0" required></label>
  <button class="wide" type="submit">حفظ الرصيد</button></form>
  <p class="muted">أدخل الترحيل والاستحقاق الفعليين. لا يحسب النظام استحقاقًا تلقائيًا قبل ضبط قواعد كل فئة.</p>
- <h2>أرصدة الموظفين</h2><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section>`;
+ <h2>أرصدة الموظفين</h2><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
  area.append(root);
- root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{["new","queue","balances"].forEach(v=>$("leave"+({new:"New",queue:"Queue",balances:"Balances"}[v])).classList.toggle("hidden",v!==b.dataset.view));}));
+ root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{const map={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",categories:"leaveCategories"};Object.entries(map).forEach(([v,id])=>$(id).classList.toggle("hidden",v!==b.dataset.view));}));
  $("leaveForm").addEventListener("submit",saveRequest);
  $("balanceForm").addEventListener("submit",saveBalance);
 }
@@ -43,16 +43,47 @@ async function init(){
  if(!p||p.must_change_password)return;
  if(p.role==="employee"){await initEmployee(session.user);return;}
  if(!["admin","department_manager"].includes(p.role))return;
+ activeRole=p.role;
  mount();
+ if(activeRole!=="admin") $("categorySettingsTab").classList.add("hidden");
  const [e,c]=await Promise.all([
   db.from("employees").select("id,full_name,department").eq("is_active",true).order("full_name"),
-  db.from("leave_categories").select("id,code,name").eq("is_active",true).order("code")
+  db.from("leave_categories").select("id,code,name,annual_entitlement,monthly_accrual").eq("is_active",true).order("code")
  ]);
  if(e.error||c.error){msg("لم يتم تشغيل جداول الإجازات بعد. يلزم تنفيذ ملف supabase/leave-management.sql في Supabase SQL Editor.");return;}
  staff=e.data||[];types=c.data||[];
  fillEmployeeOptions();
  types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});
  await Promise.all([loadRequests(),loadBalances()]);
+ if(activeRole==="admin") renderCategorySettings();
+}
+
+function renderCategorySettings(){
+ const box=$("categorySettingsRows");if(!box)return;box.replaceChildren();
+ types.forEach(x=>{
+  const row=document.createElement("article");row.className="request-item";
+  const title=document.createElement("strong");title.textContent="الفئة "+x.code;
+  const name=document.createElement("label");name.textContent="اسم النوع";
+  const nameInput=document.createElement("input");nameInput.value=x.name;nameInput.maxLength=100;name.append(nameInput);
+  const annual=document.createElement("label");annual.textContent="الاستحقاق السنوي";
+  const annualInput=document.createElement("input");annualInput.type="number";annualInput.min="0";annualInput.step=".01";annualInput.value=x.annual_entitlement;annual.append(annualInput);
+  const monthly=document.createElement("label");monthly.textContent="الاستحقاق الشهري";
+  const monthlyInput=document.createElement("input");monthlyInput.type="number";monthlyInput.min="0";monthlyInput.step=".0001";monthlyInput.value=x.monthly_accrual;monthly.append(monthlyInput);
+  const save=document.createElement("button");save.type="button";save.textContent="حفظ إعدادات الفئة";
+  save.addEventListener("click",async()=>{
+   const av=Number(annualInput.value),mv=Number(monthlyInput.value),nm=nameInput.value.trim();
+   if(!nm||av<0||mv<0||!Number.isFinite(av)||!Number.isFinite(mv)){msg("راجع اسم الفئة وقيم الاستحقاق.");return;}
+   save.disabled=true;
+   const {error}=await db.from("leave_categories").update({name:nm,annual_entitlement:av,monthly_accrual:mv}).eq("id",x.id);
+   save.disabled=false;
+   if(error){msg("تعذر حفظ إعدادات الفئة: "+error.message);return;}
+   x.name=nm;x.annual_entitlement=av;x.monthly_accrual=mv;
+   msg("تم حفظ إعدادات الفئة "+x.code+".");
+   const opts=document.querySelectorAll("#leaveType option,#balanceType option,#myLeaveType option");
+   opts.forEach(o=>{if(o.value===String(x.id))o.textContent=x.code+" - "+nm;});
+  });
+  row.append(title,name,annual,monthly,save);box.append(row);
+ });
 }
 async function saveRequest(ev){
  ev.preventDefault();const from=$("leaveFrom").value,to=$("leaveTo").value,days=Number($("leaveDays").value);
