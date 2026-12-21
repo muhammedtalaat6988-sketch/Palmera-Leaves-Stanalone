@@ -27,7 +27,8 @@ function mount(){
  <h2>أرصدة الموظفين</h2><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section>`;
  area.append(root);
  root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{["new","queue","balances"].forEach(v=>$("leave"+({new:"New",queue:"Queue",balances:"Balances"}[v])).classList.toggle("hidden",v!==b.dataset.view));}));
- $("leaveForm").addEventListener("submit",saveRequest);\n $("balanceForm").addEventListener("submit",saveBalance);
+ $("leaveForm").addEventListener("submit",saveRequest);
+ $("balanceForm").addEventListener("submit",saveBalance);
 }
 async function init(){
  const {data:{session}}=await db.auth.getSession();if(!session)return;
@@ -41,7 +42,8 @@ async function init(){
  if(e.error||c.error){msg("لم يتم تشغيل جداول الإجازات بعد. يلزم تنفيذ ملف supabase/leave-management.sql في Supabase SQL Editor.");return;}
  staff=e.data||[];types=c.data||[];
  staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+(x.department?" · "+x.department:"");$("leaveEmp").append(o);});
- types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});\n staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name;$("balanceEmp").append(o);});
+ types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});
+ staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name;$("balanceEmp").append(o);});
  await Promise.all([loadRequests(),loadBalances()]);
 }
 async function saveRequest(ev){
