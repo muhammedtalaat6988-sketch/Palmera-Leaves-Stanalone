@@ -45,7 +45,7 @@ async function init(){
  if(!["admin","department_manager"].includes(p.role))return;
  activeRole=p.role;
  mount();
- if(activeRole!=="admin") $("categorySettingsTab").classList.add("hidden");
+ $("categorySettingsTab").classList.toggle("hidden",activeRole!=="admin");
  const [e,c]=await Promise.all([
   db.from("employees").select("id,full_name,department").eq("is_active",true).order("full_name"),
   db.from("leave_categories").select("id,code,name,annual_entitlement,monthly_accrual").eq("is_active",true).order("code")
@@ -136,8 +136,8 @@ async function initEmployee(user){
   root=document.createElement("section");root.id="employeeLeaveArea";root.className="panel";
   $("homePanel").append(root);
  }
- if(root.dataset.ready==="1")return;
- root.dataset.ready="1";
+ if(root.dataset.ready==="1"&&root.dataset.userId===user.id)return;
+ root.dataset.ready="1";root.dataset.userId=user.id;
  root.innerHTML=`
   <h2>خدمات الإجازات</h2><p id="myLeaveMsg" class="message" role="status"></p>
   <form id="myLeaveForm" class="form-grid">
