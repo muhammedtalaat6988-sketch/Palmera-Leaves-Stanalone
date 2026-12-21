@@ -16,7 +16,7 @@
     if($("dashboardEmployeeCount"))$("dashboardEmployeeCount").textContent=String(employeeRecords.length);
     if($("dashboardActiveCount"))$("dashboardActiveCount").textContent=String(active);
     const visible=employeeRecords.filter(emp=>{
-      const matchesText=(String(emp.full_name||"")+" "+String(emp.department||"")).toLocaleLowerCase("ar").includes(query);
+      const matchesText=(String(emp.full_name||"")+" "+String(emp.department||"")+" "+String(emp.job_title||"")).toLocaleLowerCase("ar").includes(query);
       const matchesStatus=status==="all"||(status==="active"&&emp.is_active)||(status==="inactive"&&!emp.is_active);
       return matchesText&&matchesStatus;
     });
@@ -28,7 +28,33 @@
       const name=document.createElement("strong"); name.textContent=emp.full_name;
       const meta=document.createElement("small"); meta.textContent=(emp.department||"بدون قسم")+" · "+(emp.is_active?"نشط":"موقوف");
       info.append(name,meta);
+      if(emp.job_title){const job=document.createElement("small");job.textContent=emp.job_title;info.append(job);}
       const actions=document.createElement("div"); actions.className="actions";
+      const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="تعديل البيانات";
+      edit.addEventListener("click",()=>{
+        const existing=item.querySelector(".employee-edit-form");if(existing){existing.remove();return;}
+        const form=document.createElement("form");form.className="employee-edit-form";
+        const makeField=(labelText,id,type,value)=>{const label=document.createElement("label");label.textContent=labelText;const input=document.createElement(type==="textarea"?"textarea":"input");if(type!=="textarea")input.type=type;input.id=id;input.value=value??"";if(type==="textarea")input.rows=2;label.append(input);form.append(label);return input;};
+        const nameInput=makeField("اسم الموظف","editName","text",emp.full_name);
+        const deptInput=makeField("القسم","editDepartment","text",emp.department);
+        const jobInput=makeField("المسمى الوظيفي","editJobTitle","text",emp.job_title);
+        const hireInput=makeField("تاريخ التعيين","editHireDate","date",emp.hire_date);
+        const notesInput=makeField("ملاحظات","editNotes","textarea",emp.notes);
+        if(currentProfile?.role==="department_manager"){deptInput.readOnly=true;deptInput.value=currentProfile.managed_department||emp.department||"";}
+        const save=document.createElement("button");save.type="submit";save.textContent="حفظ التعديلات";
+        const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="إلغاء";cancel.addEventListener("click",()=>form.remove());
+        const feedback=document.createElement("p");feedback.className="message";feedback.setAttribute("role","status");
+        form.append(save,cancel,feedback);
+        form.addEventListener("submit",async ev=>{
+          ev.preventDefault();if(!nameInput.value.trim()||!deptInput.value.trim()){feedback.textContent="الاسم والقسم مطلوبان.";return;}
+          if(currentProfile?.role==="department_manager"&&deptInput.value.trim()!==currentProfile.managed_department){feedback.textContent="لا يمكن نقل موظف خارج قسمك.";return;}
+          save.disabled=true;
+          const {error}=await client.from("employees").update({full_name:nameInput.value.trim(),department:deptInput.value.trim(),job_title:jobInput.value.trim()||null,hire_date:hireInput.value||null,notes:notesInput.value.trim()||null}).eq("id",emp.id);
+          if(error){feedback.textContent="تعذر الحفظ: "+error.message;save.disabled=false;return;}
+          say("employeeMessage","تم تحديث بيانات الموظف.",true);window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
+        });
+        item.append(form);
+      });
       const btn=document.createElement("button"); btn.type="button"; btn.className="secondary"; btn.textContent=emp.is_active?"إيقاف":"تفعيل";
       btn.addEventListener("click",async()=>{
         btn.disabled=true;
@@ -47,12 +73,12 @@
         say("employeeMessage","تم حذف الموظف «"+(data?.employee_name||emp.full_name)+"» وحساب الدخول وبيانات الإجازات نهائيًا.",true);
         window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
       });
-      actions.append(btn,del);item.append(info,actions);list.append(item);
+      actions.append(edit,btn,del);item.append(info,actions);list.append(item);
     });
   }
   async function loadEmployees(){
     const list=$("employeeList");if(list)list.textContent="جارٍ تحميل الموظفين…";
-    const {data,error}=await client.from("employees").select("id,full_name,department,is_active").order("created_at",{ascending:false});
+    const {data,error}=await client.from("employees").select("id,full_name,department,is_active,job_title,hire_date,notes").order("created_at",{ascending:false});
     if(error){if(list)list.textContent="تعذر تحميل الموظفين: "+error.message;return;}
     employeeRecords=data||[];
     renderEmployees();
@@ -81,8 +107,12 @@
     $("adminArea").classList.toggle("hidden",!canManage);
     $("employeeNotice").classList.toggle("hidden",canManage);
     const deptInput=$("employeeDepartment");
-    $("employeeForm").classList.toggle("hidden",profile.role!=="admin");
-    if(profile.role==="department_manager"){
+    $("employeeForm").classList.toggle("hidden",!canManage);
+    const managerRole=profile.role==="department_manager";
+    $("employeeRoleLabel").classList.toggle("hidden",managerRole);
+    $("employeeRole").value=managerRole?"employee":$("employeeRole").value;
+    $("employeeRole").disabled=managerRole;
+    if(managerRole){
       deptInput.value=profile.managed_department||"الزراعة";
       deptInput.readOnly=true;
       deptInput.setAttribute("aria-readonly","true");
@@ -110,24 +140,27 @@
   $("employeeForm").addEventListener("submit",async e=>{
     e.preventDefault();say("employeeMessage","جارٍ حفظ الموظف…",true);
     const full_name=$("employeeName").value.trim(),department=$("employeeDepartment").value.trim();
+    const job_title=$("employeeJobTitle").value.trim(),hire_date=$("employeeHireDate").value||null,notes=$("employeeNotes").value.trim();
     const email=$("employeeEmail").value.trim(),password=$("employeePassword").value;
-    const role=$("employeeRole").value;
+    const role=currentProfile?.role==="department_manager"?"employee":$("employeeRole").value;
     const opening={73:Number($("carry73").value||0),82:Number($("carry82").value||0),96:Number($("carry96").value||0)};
     if(!full_name||!department||!email||password.length<8)return say("employeeMessage","أكمل البيانات وتأكد أن كلمة المرور 8 أحرف على الأقل.");
+    if(currentProfile?.role==="department_manager"&&department!==currentProfile.managed_department)return say("employeeMessage","يمكنك إضافة موظفين داخل قسمك فقط.");
     if(Object.values(opening).some(v=>!Number.isFinite(v)||v<0))return say("employeeMessage","أرصدة الترحيل يجب أن تكون أرقامًا غير سالبة.");
     if(role==="department_manager"&&department!=="الزراعة")return say("employeeMessage","صلاحية رئيس قسم الزراعة مخصصة لقسم الزراعة فقط.");
-    const {data,error}=await client.functions.invoke("create-employee-account",{body:{full_name,department,email,password,role}});
+    const {data,error}=await client.functions.invoke("create-employee-account",{body:{full_name,department,job_title,hire_date,notes,email,password,role}});
     if(error)return say("employeeMessage","تعذر إنشاء الحساب: "+error.message);
     if(data?.error)return say("employeeMessage",data.error);
-    const {data:categories,error:categoryError}=await client.from("leave_categories").select("id,code").in("code",[73,82,96]);
-    if(categoryError)return say("employeeMessage","تم إنشاء الحساب، لكن تعذر تحميل فئات الترحيل: "+categoryError.message);
-    for(const category of categories||[]){
-      const amount=opening[category.code]||0;
-      if(amount===0)continue;
-      const {error:balanceError}=await client.rpc("set_employee_leave_balance",{p_employee_id:data.employee_id,p_category_id:category.id,p_carryover:amount,p_accrued:0});
-      if(balanceError)return say("employeeMessage","تم إنشاء الحساب، لكن تعذر حفظ ترحيل الفئة "+category.code+": "+balanceError.message);
+    const openingBalances=Object.fromEntries(Object.entries(opening).filter(([,amount])=>amount>0).map(([code,amount])=>[code,String(amount)]));
+    if(Object.keys(openingBalances).length){
+      const {error:balanceError}=await client.rpc("set_employee_initial_balances",{p_employee_id:data.employee_id,p_balances:openingBalances});
+      if(balanceError){
+        const {data:rollback,error:rollbackError}=await client.functions.invoke("delete-employee",{body:{employee_id:data.employee_id}});
+        if(rollbackError||rollback?.error)return say("تم إنشاء الحساب لكن فشل حفظ الأرصدة، وتعذر التراجع الآلي. أوقف الحساب وراجع المدير العام فورًا.");
+        return say("فشل حفظ الأرصدة الافتتاحية، وتم التراجع عن إنشاء الموظف والحساب.");
+      }
     }
-    $("employeeForm").reset();["carry73","carry82","carry96"].forEach(id=>$(id).value="0");
+    $("employeeForm").reset();["carry73","carry82","carry96"].forEach(id=>$(id).value="0");if(currentProfile?.role==="department_manager")$("employeeDepartment").value=currentProfile.managed_department||"الزراعة";
     say("employeeMessage","تم إنشاء حساب الموظف وربطه بملفه وحفظ أرصدة الترحيل المدخلة. يجب تغيير كلمة المرور عند أول دخول.",true);
     window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
   });
