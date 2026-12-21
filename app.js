@@ -1,5 +1,5 @@
 (() => {
-  const cfg=window.APP_CONFIG, client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
+  const cfg=window.APP_CONFIG, client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
   const $=id=>document.getElementById(id);
   const panels=["authPanel","changePanel","homePanel"];
   const show=id=>panels.forEach(x=>$(x).classList.toggle("hidden",x!==id));
@@ -92,6 +92,19 @@
   $("employeeSearch").addEventListener("input",renderEmployees);
   $("employeeStatusFilter").addEventListener("change",renderEmployees);
   $("exportEmployees").addEventListener("click",exportEmployees);
+  async function enablePasskey(){
+    const button=$("enablePasskey");button.disabled=true;
+    say("passkeyMessage","جارٍ إعداد البصمة أو قفل الشاشة على هذا الجهاز…",true);
+    try{const {data,error}=await client.auth.registerPasskey();if(error)throw error;say("passkeyMessage","تم تفعيل مفتاح الدخول على هذا الجهاز بنجاح.",true);}
+    catch(error){const msg=error?.message||"تعذر تفعيل مفتاح الدخول.";say("passkeyMessage",msg.includes("passkey_disabled")?"يلزم تفعيل Passkeys أولاً من إعدادات المصادقة في Supabase.":msg);}
+    finally{button.disabled=false;}
+  }
+  async function loginWithPasskey(){
+    const button=$("passkeyLogin");button.disabled=true;say("message","جارٍ التحقق بالبصمة أو قفل الشاشة…",true);
+    try{const {error}=await client.auth.signInWithPasskey();if(error)throw error;await refresh();}
+    catch(error){const msg=error?.message||"تعذر تسجيل الدخول بمفتاح الجهاز.";say("message",msg.includes("passkey_disabled")?"تسجيل الدخول بالبصمة غير مفعّل على الخادم بعد.":msg);}
+    finally{button.disabled=false;}
+  }
   async function refresh(){
     const {data:{session}}=await client.auth.getSession();
     if(!session){currentProfile=null;show("authPanel");return;}
@@ -122,7 +135,7 @@
     }
     if(canManage) await loadEmployees();
   }
-  $("loginForm").addEventListener("submit",async e=>{
+  $("enablePasskey").addEventListener("click",enablePasskey);\n  $("passkeyLogin").addEventListener("click",loginWithPasskey);\n  $("loginForm").addEventListener("submit",async e=>{
     e.preventDefault();say("message","جارٍ تسجيل الدخول…",true);
     const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
     if(error){say("message","تعذر تسجيل الدخول: "+error.message);return;} await refresh();
