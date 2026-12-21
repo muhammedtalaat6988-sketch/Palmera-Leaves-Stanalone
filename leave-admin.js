@@ -58,20 +58,10 @@ async function loadRequests(){
 }
 async function decide(r,status,button){
  button.disabled=true;
- if(status==="approved"){
-  const {data:b,error}=await db.from("employee_leave_balances").select("id,carryover,accrued,used").eq("employee_id",r.employee_id).eq("category_id",r.category_id).maybeSingle();
-  if(error||!b){msg("لا يوجد رصيد مُعد لهذا الموظف ونوع الإجازة.");button.disabled=false;return;}
-  const available=Number(b.carryover)+Number(b.accrued)-Number(b.used);
-  if(available<Number(r.days)){msg("الرصيد المتاح غير كافٍ. المتاح: "+available+" يوم.");button.disabled=false;return;}
-  const {error:be}=await db.from("employee_leave_balances").update({used:Number(b.used)+Number(r.days),updated_at:new Date().toISOString()}).eq("id",b.id);
-  if(be){msg("تعذر تحديث الرصيد: "+be.message);button.disabled=false;return;}
-  const {error:te}=await db.from("leave_balance_transactions").insert({employee_id:r.employee_id,category_id:r.category_id,request_id:r.id,transaction_type:"usage",amount:Number(r.days),note:"خصم إجازة معتمدة"});
-  if(te){msg("حدث خطأ في تسجيل حركة الرصيد؛ راجع الرصيد قبل اعتماد طلب آخر: "+te.message);button.disabled=false;return;}
- }
- const {data:{user}}=await db.auth.getUser();
- const {error}=await db.from("leave_requests").update({status,decided_by:user.id,decided_at:new Date().toISOString()}).eq("id",r.id).eq("status","pending");
- if(error){msg("تعذر تحديث حالة الطلب: "+error.message+"؛ راجع الرصيد إذا كانت الموافقة.");button.disabled=false;return;}
- msg(status==="approved"?"تمت الموافقة وخصم الأيام.":"تم رفض الطلب.");await loadRequests();await loadBalances();
+ const {error}=await db.rpc("review_leave_request",{p_request_id:r.id,p_approve:status==="approved",p_note:null});
+ if(error){msg("تعذر مراجعة الطلب: "+error.message);button.disabled=false;return;}
+ msg(status==="approved"?"تمت الموافقة وخصم الأيام وتسجيل الحركة معاً.":"تم رفض الطلب.");
+ await loadRequests();await loadBalances();
 }
 async function loadBalances(){
  const box=$("leaveBalanceRows");if(!box)return;box.textContent="جارٍ تحميل الأرصدة…";
