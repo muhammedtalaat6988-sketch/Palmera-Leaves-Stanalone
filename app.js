@@ -71,6 +71,7 @@
     const email=$("employeeEmail").value.trim(),password=$("employeePassword").value;
     const role=$("employeeRole").value;
     if(!full_name||!department||!email||password.length<8)return say("employeeMessage","أكمل البيانات وتأكد أن كلمة المرور 8 أحرف على الأقل.");
+    if(role==="department_manager"&&department!=="الزراعة")return say("employeeMessage","صلاحية رئيس القسم مخصصة لقسم الزراعة فقط.");
     const {data,error}=await client.functions.invoke("create-employee-account",{body:{full_name,department,email,password,role}});
     if(error)return say("employeeMessage","تعذر إنشاء الحساب: "+error.message);
     if(data?.error)return say("employeeMessage",data.error);
