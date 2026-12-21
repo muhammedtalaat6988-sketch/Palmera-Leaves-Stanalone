@@ -112,6 +112,12 @@ async function reportData(kind){
   const rows=(data||[]).map(x=>[x.employees?.full_name,x.employees?.department,x.leave_categories?.code,x.leave_categories?.name,x.start_date,x.end_date,x.days,({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"})[x.status]||x.status,x.reason||""]);
   return {title:"تقرير طلبات الإجازات",headers:["الموظف","القسم","كود الفئة","نوع الإجازة","من تاريخ","إلى تاريخ","عدد الأيام","الحالة","السبب"],rows};
  }
+ if(kind==="transactions"){
+  const {data,error}=await db.from("leave_balance_transactions").select("transaction_type,amount,note,created_at,employees(full_name,department),leave_categories(code,name)").order("created_at",{ascending:false}).limit(500);
+  if(error)throw error;
+  const labels={opening:"رصيد افتتاحي",carryover:"ترحيل",accrual:"استحقاق",usage:"خصم إجازة",reversal:"عكس حركة",adjustment:"تسوية"};
+  return {title:"تقرير حركات أرصدة الإجازات",headers:["الموظف","القسم","نوع الإجازة","نوع الحركة","الكمية","الملاحظة","التاريخ"],rows:(data||[]).map(x=>[x.employees?.full_name,x.employees?.department,x.leave_categories?.name,labels[x.transaction_type]||x.transaction_type,x.amount,x.note,new Date(x.created_at).toLocaleString("ar-EG")])};
+ }
  const {data,error}=await db.from("employee_leave_balances").select("carryover,accrued,used,employees(full_name,department),leave_categories(code,name)").order("employee_id");
  if(error)throw error;
  const rows=(data||[]).map(x=>[x.employees?.full_name,x.employees?.department,x.leave_categories?.code,x.leave_categories?.name,x.carryover,x.accrued,x.used,Number(x.carryover)+Number(x.accrued)-Number(x.used)]);
