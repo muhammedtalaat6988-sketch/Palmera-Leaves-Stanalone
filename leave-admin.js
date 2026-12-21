@@ -50,6 +50,8 @@ async function init(){
  if(p.role==="employee"){await initEmployee(session.user);return;}
  if(!["admin","department_manager"].includes(p.role))return;
  activeRole=p.role;
+ if(initializedAdminUser===session.user.id){await Promise.all([refreshStaff(),loadRequests(),loadBalances(),loadTransactions()]);return;}
+ initializedAdminUser=session.user.id;
  mount();
  $("categorySettingsTab").classList.toggle("hidden",activeRole!=="admin");
  const [e,c]=await Promise.all([
@@ -59,6 +61,8 @@ async function init(){
  if(e.error||c.error){msg("لم يتم تشغيل جداول الإجازات بعد. يلزم تنفيذ ملف supabase/leave-management.sql في Supabase SQL Editor.");return;}
  staff=e.data||[];types=c.data||[];
  fillEmployeeOptions();
+ $("leaveType").replaceChildren(new Option("اختر النوع",""));
+ $("balanceType").replaceChildren(new Option("اختر النوع",""));
  types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});
  await Promise.all([loadRequests(),loadBalances(),loadTransactions()]);
  if(activeRole==="admin") renderCategorySettings();
