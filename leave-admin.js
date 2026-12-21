@@ -219,25 +219,52 @@ async function loadTransactions(){
 async function loadMyLeaveData(employeeId){
  const [b,r,t,c]=await Promise.all([
   db.from("employee_leave_balances").select("carryover,accrued,used,leave_categories(code,name)").eq("employee_id",employeeId),
-  db.from("leave_requests").select("start_date,end_date,days,status,reason,leave_categories(code,name)").eq("employee_id",employeeId).order("created_at",{ascending:false})
+  db.from("leave_requests").select("id,start_date,end_date,days,status,reason,decision_note,created_at,leave_categories(code,name)").eq("employee_id",employeeId).order("created_at",{ascending:false}),
+  db.from("leave_balance_transactions").select("transaction_type,amount,note,created_at,leave_categories(code,name)").eq("employee_id",employeeId).order("created_at",{ascending:false}).limit(200),
+  db.from("leave_categories").select("code,name").eq("is_active",true).order("code")
  ]);
  const balances=$("myLeaveBalances");balances.replaceChildren();
  if(b.error){balances.textContent="تعذر تحميل الأرصدة: "+b.error.message;}
- else if(!b.data?.length){balances.textContent="لا توجد أرصدة مسجلة لحسابك حتى الآن.";}
- else b.data.forEach(x=>{
-  const el=document.createElement("div");el.className="employee-item";
-  const available=Number(x.carryover)+Number(x.accrued)-Number(x.used);
-  el.textContent=(x.leave_categories?.code||"")+" - "+(x.leave_categories?.name||"")+" · متاح "+available+" · مرحّل "+x.carryover+" · مستحق "+x.accrued+" · مستخدم "+x.used;
-  balances.append(el);
- });
+ else if(c.error){balances.textContent="تعذر تحميل أنواع الإجازات: "+c.error.message;}
+ else {
+  const byCode=new Map((b.data||[]).map(x=>[String(x.leave_categories?.code),x]));
+  (c.data||[]).forEach(cat=>{
+   const x=byCode.get(String(cat.code))||{carryover:0,accrued:0,used:0};
+   const el=document.createElement("div");el.className="employee-item";
+   const available=Number(x.carryover)+Number(x.accrued)-Number(x.used);
+   el.textContent=cat.code+" - "+cat.name+" · متاح "+available+" · مرحّل "+x.carryover+" · مستحق "+x.accrued+" · مستخدم "+x.used;
+   balances.append(el);
+  });
+ }
  const requests=$("myLeaveRequests");requests.replaceChildren();
  if(r.error){requests.textContent="تعذر تحميل الطلبات: "+r.error.message;}
  else if(!r.data?.length){requests.textContent="لم ترسل طلبات بعد.";}
  else r.data.forEach(x=>{
   const el=document.createElement("div");el.className="employee-item";
   const state=({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"})[x.status]||x.status;
-  el.textContent=(x.leave_categories?.name||"إجازة")+" · "+x.start_date+" إلى "+x.end_date+" · "+x.days+" يوم · "+state;
+  const info=document.createElement("div");
+  info.textContent=(x.leave_categories?.name||"إجازة")+" · "+x.start_date+" إلى "+x.end_date+" · "+x.days+" يوم · "+state+(x.decision_note?" · ملاحظة الإدارة: "+x.decision_note:"");
+  el.append(info);
+  if(x.status==="pending"){
+   const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="إلغاء الطلب";
+   cancel.addEventListener("click",async()=>{
+    cancel.disabled=true;
+    const {error}=await db.rpc("cancel_own_leave_request",{p_request_id:x.id});
+    if(error){$("myLeaveMsg").textContent="تعذر إلغاء الطلب: "+error.message;cancel.disabled=false;return;}
+    $("myLeaveMsg").textContent="تم إلغاء الطلب.";await loadMyLeaveData(employeeId);
+   });
+   el.append(cancel);
+  }
   requests.append(el);
+ });
+ const ledger=$("myLeaveTransactions");ledger.replaceChildren();
+ if(t.error){ledger.textContent="تعذر تحميل الحركات: "+t.error.message;}
+ else if(!t.data?.length){ledger.textContent="لا توجد حركات رصيد مسجلة حتى الآن.";}
+ else t.data.forEach(x=>{
+  const el=document.createElement("div");el.className="employee-item";
+  const labels={opening:"رصيد افتتاحي",carryover:"ترحيل",accrual:"استحقاق",usage:"خصم إجازة",reversal:"عكس حركة",adjustment:"تسوية"};
+  el.textContent=(x.leave_categories?.name||"فئة")+" · "+(labels[x.transaction_type]||x.transaction_type)+" · "+x.amount+" يوم · "+(x.note||"بدون ملاحظة")+" · "+new Date(x.created_at).toLocaleDateString("ar-EG");
+  ledger.append(el);
  });
 }
 window.addEventListener("palmera:employees-updated",refreshStaff);
