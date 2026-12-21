@@ -44,8 +44,9 @@
     if(!session){currentProfile=null;show("authPanel");return;}
     const {data:profile,error}=await client.from("profiles").select("role,managed_department,must_change_password").eq("id",session.user.id).maybeSingle();
     if(error){show("homePanel");$("roleText").textContent="تعذر قراءة صلاحيات الحساب: "+error.message;return;}
+    $("cancelChangePassword").classList.toggle("hidden",!profile||!!profile.must_change_password);
     if(!profile||profile.must_change_password){show("changePanel");return;}
-    currentProfile=profile; $("cancelChangePassword").classList.toggle("hidden",!!profile.must_change_password); const employeeArea=$("employeeLeaveArea"); if(employeeArea) employeeArea.classList.toggle("hidden",profile.role!=="employee"); $("userEmail").textContent=session.user.email||"";
+    currentProfile=profile; const employeeArea=$("employeeLeaveArea"); if(employeeArea) employeeArea.classList.toggle("hidden",profile.role!=="employee"); $("userEmail").textContent=session.user.email||"";
     $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":profile.role==="department_manager"?"صلاحية: رئيس قسم "+(profile.managed_department||""):"صلاحية: موظف";
     show("homePanel");
     window.dispatchEvent(new Event("palmera:session-ready"));
