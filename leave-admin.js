@@ -30,6 +30,13 @@ function mount(){
  $("leaveForm").addEventListener("submit",saveRequest);
  $("balanceForm").addEventListener("submit",saveBalance);
 }
+function fillEmployeeOptions(){
+ ["leaveEmp","balanceEmp"].forEach(id=>{const el=$(id);if(!el)return;const selected=el.value;el.replaceChildren(new Option("اختر الموظف",""));staff.forEach(x=>{const o=new Option(x.full_name+(x.department?" · "+x.department:""),x.id);el.append(o);});if(staff.some(x=>x.id===selected))el.value=selected;});
+}
+async function refreshStaff(){
+ const {data,error}=await db.from("employees").select("id,full_name,department").eq("is_active",true).order("full_name");
+ if(error){msg("تعذر تحديث قائمة الموظفين: "+error.message);return;}staff=data||[];fillEmployeeOptions();
+}
 async function init(){
  const {data:{session}}=await db.auth.getSession();if(!session)return;
  const {data:p}=await db.from("profiles").select("role,must_change_password").eq("id",session.user.id).maybeSingle();
@@ -41,9 +48,8 @@ async function init(){
  ]);
  if(e.error||c.error){msg("لم يتم تشغيل جداول الإجازات بعد. يلزم تنفيذ ملف supabase/leave-management.sql في Supabase SQL Editor.");return;}
  staff=e.data||[];types=c.data||[];
- staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+(x.department?" · "+x.department:"");$("leaveEmp").append(o);});
+ fillEmployeeOptions();
  types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});
- staff.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name;$("balanceEmp").append(o);});
  await Promise.all([loadRequests(),loadBalances()]);
 }
 async function saveRequest(ev){
@@ -106,5 +112,6 @@ async function loadBalances(){
  if(!data?.length){box.textContent="لا توجد أرصدة مسجلة.";return;}
  data.forEach(b=>{const el=document.createElement("div");el.className="employee-item";const available=Number(b.carryover)+Number(b.accrued)-Number(b.used);el.innerHTML=`<div><strong>${esc(b.employees?.full_name)} · فئة ${esc(b.leave_categories?.code)}</strong><small>ترحيل: ${esc(b.carryover)} · مستحق: ${esc(b.accrued)} · مستخدم: ${esc(b.used)} · متاح: ${available}</small></div>`;box.append(el);});
 }
+window.addEventListener("palmera:employees-updated",refreshStaff);
 db.auth.onAuthStateChange(()=>setTimeout(init,100));init();
 })();
