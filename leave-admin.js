@@ -2,7 +2,7 @@
 "use strict";
 const cfg=window.APP_CONFIG,db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
-let staff=[],types=[],requestRecords=[],activeRole="employee",initializedAdminUser=null;
+let staff=[],types=[],requestRecords=[],activeRole="employee",initializedAdminUser=null,calendarCursor=new Date();
 const msg=(s)=>{const el=$("leaveMsg");if(el)el.textContent=s;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function mount(){
@@ -14,7 +14,7 @@ function mount(){
  const panelHead=document.createElement("div");panelHead.className="section-title";panelHead.innerHTML='<div><h2>إدارة الإجازات</h2><p class="muted">متابعة طلبات الإجازات والأرصدة وسجل الحركات.</p></div>';
  const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="إغلاق";close.id="closeLeaveManagement";panelHead.append(close);
  const root=document.createElement("div");root.id="leaveManager";root.innerHTML=`
- <div class="tabs" style="margin-top:24px"><button type="button" data-view="new">تسجيل طلب لموظف</button><button type="button" data-view="queue">مراجعة الطلبات</button><button type="button" data-view="balances">الأرصدة</button><button type="button" data-view="transactions">حركات الأرصدة</button><button type="button" data-view="categories" id="categorySettingsTab">إعداد أنواع الإجازات</button></div>
+ <div class="tabs leave-tabs" style="margin-top:24px"><button type="button" data-view="queue">الطلبات</button><button type="button" data-view="calendar">التقويم</button><button type="button" data-view="balances">الأرصدة</button><button type="button" data-view="transactions">حركات الأرصدة</button><button type="button" data-view="reports">التقارير</button><button type="button" data-view="audit">سجل المراجعة</button><button type="button" data-view="new">تسجيل طلب</button><button type="button" data-view="categories" id="categorySettingsTab">إعداد الأنواع</button></div>
  <div id="leaveMsg" class="message" role="status"></div>
  <section id="leaveNew"><h2>تسجيل طلب إجازة لموظف</h2><form id="leaveForm" class="form-grid">
  <label>الموظف<select id="leaveEmp" required><option value="">اختر الموظف</option></select></label>
@@ -22,6 +22,7 @@ function mount(){
  <label>من تاريخ<input id="leaveFrom" type="date" required></label><label>إلى تاريخ<input id="leaveTo" type="date" required></label>
  <label>عدد الأيام<input id="leaveDays" type="number" min=".5" step=".5" required></label><label>السبب<input id="leaveReason" maxlength="500"></label><button class="wide" type="submit">حفظ الطلب</button></form></section>
  <section id="leaveQueue" class="hidden"><div class="report-head"><h2>طلبات الإجازة</h2><div class="report-actions"><button type="button" class="secondary" id="exportRequests">تصدير Excel</button><button type="button" class="secondary" id="printRequests">طباعة</button></div></div><div class="request-overview"><article><span>كل الطلبات</span><strong id="requestCountAll">—</strong></article><article><span>قيد المراجعة</span><strong id="requestCountPending">—</strong></article><article><span>تمت الموافقة</span><strong id="requestCountApproved">—</strong></article></div><div class="employee-tools request-tools"><label>بحث في الطلبات<input id="requestSearch" type="search" placeholder="اسم الموظف أو نوع الإجازة..." autocomplete="off"></label><label>حالة الطلب<select id="requestStatusFilter"><option value="all">كل الحالات</option><option value="pending">قيد المراجعة</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option><option value="cancelled">ملغي</option></select></label></div><div id="leaveRequests" class="employee-list">جارٍ التحميل…</div></section>
+ <section id="leaveCalendar" class="hidden"><div class="report-head"><div><h2>تقويم الإجازات</h2><p class="muted">الإجازات المعتمدة والطلبات قيد المراجعة في نطاق صلاحيتك.</p></div><div class="actions"><button type="button" class="secondary" id="calendarPrev">السابق</button><button type="button" class="secondary" id="calendarToday">اليوم</button><button type="button" class="secondary" id="calendarNext">التالي</button></div></div><div id="calendarMonthTitle" class="calendar-month-title"></div><div class="calendar-legend"><span><i class="approved-dot"></i> معتمدة</span><span><i class="pending-dot"></i> قيد المراجعة</span></div><div id="leaveCalendarGrid" class="leave-calendar-grid"></div></section>
  <section id="leaveBalances" class="hidden"><h2>إعداد رصيد موظف</h2>
  <form id="balanceForm" class="form-grid">
  <label>الموظف<select id="balanceEmp" required><option value="">اختر الموظف</option></select></label>
@@ -30,20 +31,34 @@ function mount(){
  <label>الرصيد المستحق الحالي<input id="balanceAccrued" type="number" min="0" step=".01" value="0" required></label>
  <button class="wide" type="submit">حفظ الرصيد</button></form>
  <p class="muted">أدخل رصيد الترحيل فقط عند الحاجة. بعد ضبط الاستحقاق الشهري لكل فئة، يضيفه النظام تلقائيًا في أول كل شهر بدءًا من الشهر التالي لإضافة الموظف.</p>
- <div class="report-head"><h2>أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
+ <div class="report-head"><h2>أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير CSV لـ Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div class="employee-tools"><label>بحث باسم الموظف أو القسم<input id="balanceSearch" type="search" placeholder="ابحث عن موظف..."></label><label>فئة الإجازة<select id="balanceCategoryFilter"><option value="all">كل الفئات</option></select></label></div><div id="balanceSummary" class="balance-summary"></div><div id="leaveBalanceRows" class="table-wrap">جارٍ التحميل…</div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>
+ <section id="leaveReports" class="hidden"><h2>مركز التقارير</h2><p class="muted">اختر التقرير المطلوب. ملفات التصدير بصيغة CSV المتوافقة مع Excel.</p><div class="report-cards"><article><h3>تقرير طلبات الإجازات</h3><p>الحالات والفترات والأقسام وأسباب الطلبات.</p><div class="actions"><button type="button" id="reportExportRequests">تصدير</button><button type="button" class="secondary" id="reportPrintRequests">طباعة</button></div></article><article><h3>تقرير أرصدة الإجازات</h3><p>الترحيل والاستحقاق والمستخدم والمتاح لكل موظف وفئة.</p><div class="actions"><button type="button" id="reportExportBalances">تصدير</button><button type="button" class="secondary" id="reportPrintBalances">طباعة</button></div></article><article><h3>تقرير حركات الأرصدة</h3><p>كل حركات الإضافة والخصم والتسويات المسجلة.</p><div class="actions"><button type="button" id="reportExportTransactions">تصدير</button><button type="button" class="secondary" id="reportPrintTransactions">طباعة</button></div></article></div></section>
+ <section id="leaveAudit" class="hidden"><div class="report-head"><div><h2>سجل المراجعة والتغييرات</h2><p class="muted">آخر 200 عملية مسجلة على الموظفين والطلبات والأرصدة وإعدادات الإجازات.</p></div><button type="button" class="secondary" id="refreshAudit">تحديث السجل</button></div><div id="auditLogRows" class="audit-log-list">جارٍ تحميل السجل…</div></section>`;
  panel.append(panelHead,root);area.append(panel);
  const setPanel=open=>{panel.classList.toggle("hidden",!open);toggle.setAttribute("aria-expanded",String(open));toggle.querySelector(".shortcut-arrow").textContent=open?"⌃":"⌄";if(open)panel.scrollIntoView({behavior:"smooth",block:"start"});};
  toggle.addEventListener("click",()=>setPanel(panel.classList.contains("hidden")));close.addEventListener("click",()=>setPanel(false));
  $("dashboardViewRequests").addEventListener("click",()=>{setPanel(true);showView("queue");});
- const viewMap={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",transactions:"leaveTransactions",categories:"leaveCategories"};
+ const viewMap={new:"leaveNew",queue:"leaveQueue",calendar:"leaveCalendar",balances:"leaveBalances",transactions:"leaveTransactions",reports:"leaveReports",audit:"leaveAudit",categories:"leaveCategories"};
  const viewButtons=[...root.querySelectorAll("[data-view]")];
- const showView=view=>{Object.entries(viewMap).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==view));viewButtons.forEach(button=>{const active=button.dataset.view===view;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});};
+ const showView=view=>{Object.entries(viewMap).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==view));viewButtons.forEach(button=>{const active=button.dataset.view===view;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});if(view==="calendar")renderCalendar();if(view==="audit")loadAuditLogs();};
  viewButtons.forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
  showView("queue");
  $("leaveForm").addEventListener("submit",saveRequest);
  $("balanceForm").addEventListener("submit",saveBalance);
  $("requestSearch").addEventListener("input",renderRequests);
  $("requestStatusFilter").addEventListener("change",renderRequests);
+ $("balanceSearch").addEventListener("input",renderBalancesTable);
+ $("balanceCategoryFilter").addEventListener("change",renderBalancesTable);
+ $("calendarPrev").addEventListener("click",()=>{calendarCursor.setMonth(calendarCursor.getMonth()-1);renderCalendar();});
+ $("calendarNext").addEventListener("click",()=>{calendarCursor.setMonth(calendarCursor.getMonth()+1);renderCalendar();});
+ $("calendarToday").addEventListener("click",()=>{calendarCursor=new Date();renderCalendar();});
+ $("refreshAudit").addEventListener("click",loadAuditLogs);
+ $("reportExportRequests").addEventListener("click",()=>exportReport("requests"));
+ $("reportPrintRequests").addEventListener("click",()=>printReport("requests"));
+ $("reportExportBalances").addEventListener("click",()=>exportReport("balances"));
+ $("reportPrintBalances").addEventListener("click",()=>printReport("balances"));
+ $("reportExportTransactions").addEventListener("click",()=>exportReport("transactions"));
+ $("reportPrintTransactions").addEventListener("click",()=>printReport("transactions"));
  $("exportRequests").addEventListener("click",()=>exportReport("requests"));
  $("printRequests").addEventListener("click",()=>printReport("requests"));
  $("exportBalances").addEventListener("click",()=>exportReport("balances"));
@@ -82,7 +97,7 @@ async function init(){
  fillEmployeeOptions();
  $("leaveType").replaceChildren(new Option("اختر النوع",""));
  $("balanceType").replaceChildren(new Option("اختر النوع",""));
- types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);});
+ types.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.code+" - "+x.name;$("leaveType").append(o);const b=o.cloneNode(true);$("balanceType").append(b);$("balanceCategoryFilter").append(new Option(x.code+" - "+x.name,x.id));});
  await Promise.all([loadRequests(),loadBalances(),loadTransactions()]);
  if(activeRole==="admin") renderCategorySettings();
 }
@@ -163,6 +178,56 @@ async function printReport(kind){
   w.document.close();msg("تم فتح نسخة الطباعة.");
  }catch(e){w.close();msg("تعذرت الطباعة: "+e.message);}
 }
+function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function renderCalendar(){
+ const grid=$("leaveCalendarGrid");if(!grid)return;
+ const y=calendarCursor.getFullYear(),m=calendarCursor.getMonth();
+ $("calendarMonthTitle").textContent=new Intl.DateTimeFormat("ar-EG",{month:"long",year:"numeric"}).format(new Date(y,m,1));
+ const weekdays=["السبت","الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"];
+ grid.replaceChildren();
+ weekdays.forEach(day=>{const h=document.createElement("div");h.className="calendar-weekday";h.textContent=day;grid.append(h);});
+ const first=new Date(y,m,1),offset=(first.getDay()+1)%7,totalDays=new Date(y,m+1,0).getDate(),cells=Math.ceil((offset+totalDays)/7)*7;
+ const today=dateKey(new Date());
+ for(let i=0;i<cells;i++){
+  const dayNum=i-offset+1,cell=document.createElement("div");cell.className="calendar-day";
+  if(dayNum<1||dayNum>totalDays){cell.classList.add("calendar-empty");grid.append(cell);continue;}
+  const key=dateKey(new Date(y,m,dayNum));if(key===today)cell.classList.add("is-today");
+  const n=document.createElement("span");n.className="calendar-day-number";n.textContent=String(dayNum);cell.append(n);
+  const events=requestRecords.filter(r=>(r.status==="approved"||r.status==="pending")&&r.start_date<=key&&r.end_date>=key);
+  events.slice(0,3).forEach(r=>{const chip=document.createElement("div");chip.className="calendar-event "+(r.status==="approved"?"status-approved":"status-pending");chip.textContent=(r.employees?.full_name||"موظف")+" · "+(r.leave_categories?.name||"إجازة");chip.title=chip.textContent+" · "+r.start_date+" إلى "+r.end_date;cell.append(chip);});
+  if(events.length>3){const more=document.createElement("small");more.className="calendar-more";more.textContent="+"+(events.length-3)+" أخرى";cell.append(more);}
+  grid.append(cell);
+ }
+}
+async function loadAuditLogs(){
+ const box=$("auditLogRows");if(!box)return;box.textContent="جارٍ تحميل سجل المراجعة…";
+ const [logs,employees]=await Promise.all([
+  db.from("audit_logs").select("action,entity_type,entity_id,employee_id,department,old_data,new_data,created_at").order("created_at",{ascending:false}).limit(200),
+  db.from("employees").select("id,full_name,department")
+ ]);
+ if(logs.error){box.textContent="تعذر تحميل سجل المراجعة: "+logs.error.message;return;}
+ const people=new Map((employees.data||[]).map(x=>[x.id,x.full_name]));
+ box.replaceChildren();
+ if(!logs.data?.length){box.textContent="لا توجد عمليات مسجلة حتى الآن.";return;}
+ const actions={INSERT:"إضافة",UPDATE:"تعديل",DELETE:"حذف"};
+ const entities={employees:"بيانات موظف",leave_requests:"طلب إجازة",employee_leave_balances:"رصيد إجازة",leave_categories:"إعداد نوع إجازة"};
+ const fields={full_name:"الاسم",department:"القسم",job_title:"المسمى الوظيفي",hire_date:"تاريخ التعيين",notes:"ملاحظات",is_active:"حالة الموظف",status:"حالة الطلب",decision_note:"ملاحظة القرار",start_date:"بداية الإجازة",end_date:"نهاية الإجازة",days:"عدد الأيام",carryover:"الرصيد المرحّل",accrued:"الرصيد المستحق",used:"الأيام المستخدمة",name:"اسم الفئة",annual_entitlement:"الاستحقاق السنوي",monthly_accrual:"الاستحقاق الشهري"};
+ const status={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"};
+ logs.data.forEach(log=>{
+  const row=document.createElement("article");row.className="audit-log-item";
+  const head=document.createElement("div");head.className="audit-log-head";
+  const title=document.createElement("strong");title.textContent=(actions[log.action]||log.action)+" · "+(entities[log.entity_type]||log.entity_type);
+  const date=document.createElement("time");date.textContent=new Date(log.created_at).toLocaleString("ar-EG");
+  head.append(title,date);
+  const person=document.createElement("p");person.textContent=(log.employee_id?(people.get(log.employee_id)||"موظف محذوف"):"إعداد عام")+(log.department?" · "+log.department:"");
+  const old=log.old_data||{},fresh=log.new_data||{};
+  const keys=[...new Set([...Object.keys(old),...Object.keys(fresh)])].filter(k=>JSON.stringify(old[k])!==JSON.stringify(fresh[k])&&fields[k]);
+  const details=document.createElement("small");
+  if(log.entity_type==="leave_requests"&&old.status!==fresh.status)details.textContent="تغيير الحالة: "+(status[old.status]||old.status||"جديد")+" ← "+(status[fresh.status]||fresh.status||"محذوف");
+  else details.textContent=keys.length?"الحقول المتغيرة: "+keys.map(k=>fields[k]).join("، "):"تم تسجيل العملية.";
+  row.append(head,person,details);box.append(row);
+ });
+}
 function renderRequests(){
  const box=$("leaveRequests");if(!box)return;
  const query=($("requestSearch")?.value||"").trim().toLocaleLowerCase("ar");
@@ -214,14 +279,16 @@ async function loadRequests(){
  const box=$("leaveRequests");if(!box)return;box.textContent="جارٍ تحميل الطلبات…";
  const {data,error}=await db.from("leave_requests").select("id,employee_id,category_id,start_date,end_date,days,reason,status,employees(full_name),leave_categories(code,name)").order("created_at",{ascending:false});
  if(error){box.textContent="تعذر تحميل الطلبات: "+error.message;return;}
- requestRecords=data||[];renderRequests();
+ requestRecords=data||[];renderRequests();renderCalendar();
 }
 async function decide(r,status,button){
  button.disabled=true;
- const note=window.prompt(status==="approved"?"ملاحظة الموافقة (اختياري):":"سبب الرفض (اختياري):","");
- const {error}=await db.rpc("review_leave_request",{p_request_id:r.id,p_approve:status==="approved",p_note:note||null});
+ const note=window.prompt(status==="approved"?"ملاحظة الموافقة (اختياري):":"اكتب سبب الرفض (إلزامي):","");
+ if(note===null){button.disabled=false;return;}
+ if(status==="rejected"&&!note.trim()){msg("يجب تسجيل سبب الرفض قبل إغلاق الطلب.");button.disabled=false;return;}
+ const {error}=await db.rpc("review_leave_request",{p_request_id:r.id,p_approve:status==="approved",p_note:note.trim()||null});
  if(error){msg("تعذر مراجعة الطلب: "+error.message);button.disabled=false;return;}
- msg(status==="approved"?"تمت الموافقة وخصم الأيام وتسجيل الحركة معاً.":"تم رفض الطلب.");
+ msg(status==="approved"?"تمت الموافقة وخصم الأيام وتسجيل الحركة معاً.":"تم رفض الطلب مع تسجيل السبب.");
  await loadRequests();await loadBalances();await loadTransactions();
 }
 async function saveBalance(ev){
@@ -234,12 +301,44 @@ async function saveBalance(ev){
  $("balanceForm").reset();$("balanceCarry").value="0";$("balanceAccrued").value="0";
  msg("تم حفظ الرصيد وتسجيل حركاته معاً.");await loadBalances();
 }
+let balanceRows=[];
 async function loadBalances(){
  const box=$("leaveBalanceRows");if(!box)return;box.textContent="جارٍ تحميل الأرصدة…";
- const {data,error}=await db.from("employee_leave_balances").select("carryover,accrued,used,employees(full_name),leave_categories(code,name)").order("employee_id");
- if(error){box.textContent="تعذر تحميل الأرصدة: "+error.message;return;}box.replaceChildren();
- if(!data?.length){box.textContent="لا توجد أرصدة مسجلة.";return;}
- data.forEach(b=>{const el=document.createElement("div");el.className="employee-item";const available=Number(b.carryover)+Number(b.accrued)-Number(b.used);el.innerHTML=`<div><strong>${esc(b.employees?.full_name)} · فئة ${esc(b.leave_categories?.code)}</strong><small>ترحيل: ${esc(b.carryover)} · مستحق: ${esc(b.accrued)} · مستخدم: ${esc(b.used)} · متاح: ${available}</small></div>`;box.append(el);});
+ const [e,c,b]=await Promise.all([
+  db.from("employees").select("id,full_name,department,is_active").order("full_name"),
+  db.from("leave_categories").select("id,code,name").eq("is_active",true).order("code"),
+  db.from("employee_leave_balances").select("employee_id,category_id,carryover,accrued,used")
+ ]);
+ const error=e.error||c.error||b.error;if(error){box.textContent="تعذر تحميل الأرصدة: "+error.message;return;}
+ const map=new Map((b.data||[]).map(x=>[x.employee_id+":"+x.category_id,x]));
+ balanceRows=(e.data||[]).flatMap(emp=>(c.data||[]).map(cat=>{
+  const x=map.get(emp.id+":"+cat.id)||{carryover:0,accrued:0,used:0};
+  return {employee_id:emp.id,full_name:emp.full_name,department:emp.department,is_active:emp.is_active,category_id:cat.id,code:cat.code,name:cat.name,carryover:Number(x.carryover),accrued:Number(x.accrued),used:Number(x.used),available:Number(x.carryover)+Number(x.accrued)-Number(x.used)};
+ }));
+ renderBalancesTable();
+}
+function renderBalancesTable(){
+ const box=$("leaveBalanceRows");if(!box)return;
+ const q=($("balanceSearch")?.value||"").trim().toLocaleLowerCase("ar"),cat=$("balanceCategoryFilter")?.value||"all";
+ const rows=balanceRows.filter(x=>(cat==="all"||String(x.category_id)===cat)&&(x.full_name+" "+(x.department||"")).toLocaleLowerCase("ar").includes(q));
+ const summary=$("balanceSummary");summary.replaceChildren();
+ types.forEach(t=>{
+  const group=balanceRows.filter(x=>x.category_id===t.id);
+  const total=group.reduce((s,x)=>s+x.available,0);
+  const card=document.createElement("article");card.className="balance-summary-card";
+  const title=document.createElement("span");title.textContent=t.code+" · "+t.name;
+  const value=document.createElement("strong");value.textContent=total.toLocaleString("ar-EG",{maximumFractionDigits:2})+" يوم متاح";
+  const meta=document.createElement("small");meta.textContent="مرحل "+group.reduce((s,x)=>s+x.carryover,0)+" · مستحق "+group.reduce((s,x)=>s+x.accrued,0)+" · مستخدم "+group.reduce((s,x)=>s+x.used,0);
+  card.append(title,value,meta);summary.append(card);
+ });
+ box.replaceChildren();
+ if(!rows.length){box.textContent="لا توجد أرصدة مطابقة.";return;}
+ const table=document.createElement("table");table.className="data-table";
+ const headers=["الموظف","القسم","نوع الإجازة","المرحّل","المستحق","المستخدم","المتاح","الحالة"];
+ const thead=document.createElement("thead"),tr=document.createElement("tr");headers.forEach(x=>{const th=document.createElement("th");th.textContent=x;tr.append(th);});thead.append(tr);table.append(thead);
+ const tbody=document.createElement("tbody");
+ rows.forEach(x=>{const row=document.createElement("tr");[x.full_name,x.department||"—",x.code+" · "+x.name,x.carryover,x.accrued,x.used,x.available,x.is_active?"نشط":"موقوف"].forEach((v,i)=>{const td=document.createElement("td");td.textContent=String(v);if(i>=3&&i<=6)td.className="numeric";row.append(td);});tbody.append(row);});
+ table.append(tbody);box.append(table);
 }
 
 
@@ -261,24 +360,34 @@ async function initEmployee(user){
  if(root.dataset.ready==="1"&&root.dataset.userId===user.id){if(root.dataset.employeeId)await loadMyLeaveData(root.dataset.employeeId);return;}
  root.dataset.ready="1";root.dataset.userId=user.id;
  root.innerHTML=`
-  <h2>حسابي الوظيفي</h2><div id="myEmployeeProfile" class="notice">جارٍ تحميل بيانات الموظف…</div><h2>خدمات الإجازات</h2><p id="myLeaveMsg" class="message" role="status"></p>
-  <form id="myLeaveForm" class="form-grid">
+  <div class="employee-portal-heading"><div><h2>حسابي الوظيفي</h2><p id="myEmployeeProfile" class="muted">جارٍ تحميل بيانات الموظف…</p></div><p id="myLeaveMsg" class="message" role="status"></p></div>
+  <div class="tabs employee-portal-tabs"><button type="button" data-employee-view="overview" class="active">نظرة عامة</button><button type="button" data-employee-view="request" id="myLeaveRequestTab">تقديم طلب</button><button type="button" data-employee-view="requests">طلباتي</button><button type="button" data-employee-view="transactions">حركات رصيدي</button></div>
+  <section id="myEmployeeOverview"><h3>أرصدة إجازاتي</h3><div id="myLeaveBalances" class="employee-balance-cards">جارٍ تحميل الأرصدة…</div></section>
+  <section id="myEmployeeRequest" class="hidden"><h3>تقديم طلب إجازة</h3><form id="myLeaveForm" class="form-grid">
    <label>نوع الإجازة<select id="myLeaveType" required><option value="">اختر النوع</option></select></label>
-   <label>من تاريخ<input id="myLeaveFrom" type="date" required></label>
-   <label>إلى تاريخ<input id="myLeaveTo" type="date" required></label>
+   <label>من تاريخ<input id="myLeaveFrom" type="date" required></label><label>إلى تاريخ<input id="myLeaveTo" type="date" required></label>
    <label>عدد الأيام<input id="myLeaveDays" type="number" min=".5" step=".5" required></label>
    <label class="wide">السبب<input id="myLeaveReason" maxlength="500"></label>
+   <p class="muted wide">أدخل عدد الأيام وفق سياسة الإجازات المعتمدة بالشركة؛ لا يفترض النظام تلقائيًا أن كل أيام الفترة أيام عمل.</p>
    <button class="wide" type="submit">إرسال طلب الإجازة</button>
-  </form>
-  <h2>أرصدة إجازاتي</h2><div id="myLeaveBalances" class="employee-list">جارٍ التحميل…</div>
-  <h2>طلباتي السابقة</h2><div id="myLeaveRequests" class="employee-list">جارٍ التحميل…</div><h2>سجل حركات رصيدي</h2><div id="myLeaveTransactions" class="employee-list">جارٍ التحميل…</div>`;
+  </form></section>
+  <section id="myEmployeeRequests" class="hidden"><h3>طلباتي السابقة</h3><div id="myLeaveRequests" class="employee-list">جارٍ التحميل…</div></section>
+  <section id="myEmployeeTransactions" class="hidden"><h3>سجل حركات رصيدي</h3><div id="myLeaveTransactions" class="employee-list">جارٍ التحميل…</div></section>`;
+ root.querySelectorAll("[data-employee-view]").forEach(button=>button.addEventListener("click",()=>{
+  const view=button.dataset.employeeView;
+  const map={overview:"myEmployeeOverview",request:"myEmployeeRequest",requests:"myEmployeeRequests",transactions:"myEmployeeTransactions"};
+  Object.entries(map).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==view));
+  root.querySelectorAll("[data-employee-view]").forEach(b=>b.classList.toggle("active",b===button));
+ }));
  const {data:employee,error:employeeError}=await db.from("employees").select("id,full_name,department,job_title,is_active").eq("auth_user_id",user.id).maybeSingle();
  if(employeeError||!employee){$("myLeaveMsg").textContent="حسابك غير مرتبط بملف موظف. راجع المدير العام."+(employeeError?" · "+employeeError.message:"");return;}
  root.dataset.employeeId=employee.id;
  $("myEmployeeProfile").textContent=employee.full_name+" · "+(employee.job_title||"")+(employee.department?" · قسم "+employee.department:"")+" · "+(employee.is_active?"موظف نشط":"الحساب موقوف");
+ if(!employee.is_active){$("myLeaveRequestTab").classList.add("hidden");$("myLeaveRequestTab").disabled=true;$("myEmployeeRequest").classList.add("hidden");$("myLeaveMsg").textContent="حساب الموظف موقوف. يمكنك مراجعة بياناتك وطلباتك السابقة، ولا يمكن تقديم طلب جديد حتى إعادة التفعيل.";}
  const {data:categories,error:categoryError}=await db.from("leave_categories").select("id,code,name").eq("is_active",true).order("code");
  if(categoryError){$("myLeaveMsg").textContent="تعذر تحميل أنواع الإجازات: "+categoryError.message;return;}
  (categories||[]).forEach(x=>$("myLeaveType").append(new Option(x.code+" - "+x.name,x.id)));
+ if(!employee.is_active)$("myLeaveForm").querySelector("button[type=submit]").disabled=true;
  $("myLeaveForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
   const from=$("myLeaveFrom").value,to=$("myLeaveTo").value,days=Number($("myLeaveDays").value);
