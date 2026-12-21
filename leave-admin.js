@@ -2,7 +2,7 @@
 "use strict";
 const cfg=window.APP_CONFIG,db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
-let staff=[],types=[],activeRole="employee",initializedAdminUser=null;
+let staff=[],types=[],requestRecords=[],activeRole="employee",initializedAdminUser=null;
 const msg=(s)=>{const el=$("leaveMsg");if(el)el.textContent=s;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function mount(){
@@ -15,7 +15,7 @@ function mount(){
  <label>نوع الإجازة<select id="leaveType" required><option value="">اختر النوع</option></select></label>
  <label>من تاريخ<input id="leaveFrom" type="date" required></label><label>إلى تاريخ<input id="leaveTo" type="date" required></label>
  <label>عدد الأيام<input id="leaveDays" type="number" min=".5" step=".5" required></label><label>السبب<input id="leaveReason" maxlength="500"></label><button class="wide" type="submit">حفظ الطلب</button></form></section>
- <section id="leaveQueue" class="hidden"><div class="report-head"><h2>طلبات الإجازة</h2><div class="report-actions"><button type="button" class="secondary" id="exportRequests">تصدير Excel</button><button type="button" class="secondary" id="printRequests">طباعة</button></div></div><div id="leaveRequests" class="employee-list">جارٍ التحميل…</div></section>
+ <section id="leaveQueue" class="hidden"><div class="report-head"><h2>طلبات الإجازة</h2><div class="report-actions"><button type="button" class="secondary" id="exportRequests">تصدير Excel</button><button type="button" class="secondary" id="printRequests">طباعة</button></div></div><div class="request-overview"><article><span>كل الطلبات</span><strong id="requestCountAll">—</strong></article><article><span>قيد المراجعة</span><strong id="requestCountPending">—</strong></article><article><span>تمت الموافقة</span><strong id="requestCountApproved">—</strong></article></div><div class="employee-tools request-tools"><label>بحث في الطلبات<input id="requestSearch" type="search" placeholder="اسم الموظف أو نوع الإجازة..." autocomplete="off"></label><label>حالة الطلب<select id="requestStatusFilter"><option value="all">كل الحالات</option><option value="pending">قيد المراجعة</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option><option value="cancelled">ملغي</option></select></label></div><div id="leaveRequests" class="employee-list">جارٍ التحميل…</div></section>
  <section id="leaveBalances" class="hidden"><h2>إعداد رصيد موظف</h2>
  <form id="balanceForm" class="form-grid">
  <label>الموظف<select id="balanceEmp" required><option value="">اختر الموظف</option></select></label>
@@ -33,6 +33,8 @@ function mount(){
  showView("new");
  $("leaveForm").addEventListener("submit",saveRequest);
  $("balanceForm").addEventListener("submit",saveBalance);
+ $("requestSearch").addEventListener("input",renderRequests);
+ $("requestStatusFilter").addEventListener("change",renderRequests);
  $("exportRequests").addEventListener("click",()=>exportReport("requests"));
  $("printRequests").addEventListener("click",()=>printReport("requests"));
  $("exportBalances").addEventListener("click",()=>exportReport("balances"));
@@ -138,7 +140,7 @@ async function reportData(kind){
  return {title:"تقرير أرصدة الإجازات",headers:["الموظف","القسم","كود الفئة","نوع الإجازة","الرصيد المرحّل","الرصيد المستحق","المستخدم","المتاح"],rows};
 }
 async function exportReport(kind){
- try{const r=await reportData(kind);downloadCsv(kind==="requests"?"طلبات-الإجازات.csv":"أرصدة-الإجازات.csv",r.headers,r.rows);msg("تم تجهيز ملف Excel بصيغة CSV وبدعم اللغة العربية.");}
+ try{const r=await reportData(kind);downloadCsv(({requests:"طلبات-الإجازات.csv",balances:"أرصدة-الإجازات.csv",transactions:"حركات-أرصدة-الإجازات.csv"})[kind]||"تقرير-الإجازات.csv",r.headers,r.rows);msg("تم تجهيز ملف Excel بصيغة CSV وبدعم اللغة العربية.");}
  catch(e){msg("تعذر تصدير التقرير: "+e.message);}
 }
 async function printReport(kind){
@@ -152,16 +154,41 @@ async function printReport(kind){
   w.document.close();msg("تم فتح نسخة الطباعة.");
  }catch(e){w.close();msg("تعذرت الطباعة: "+e.message);}
 }
+function renderRequests(){
+ const box=$("leaveRequests");if(!box)return;
+ const query=($("requestSearch")?.value||"").trim().toLocaleLowerCase("ar");
+ const statusFilter=$("requestStatusFilter")?.value||"all";
+ const count=status=>requestRecords.filter(x=>status==="all"||x.status===status).length;
+ $("requestCountAll").textContent=String(requestRecords.length);
+ $("requestCountPending").textContent=String(count("pending"));
+ $("requestCountApproved").textContent=String(count("approved"));
+ const labels={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"};
+ const rows=requestRecords.filter(r=>{
+  const hay=[r.employees?.full_name,r.leave_categories?.name,r.reason,r.start_date,r.end_date].join(" ").toLocaleLowerCase("ar");
+  return hay.includes(query)&&(statusFilter==="all"||r.status===statusFilter);
+ });
+ box.replaceChildren();
+ if(!rows.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent=requestRecords.length?"لا توجد طلبات مطابقة للبحث أو الحالة المحددة.":"لا توجد طلبات حتى الآن.";box.append(empty);return;}
+ rows.forEach(r=>{
+  const el=document.createElement("article");el.className="request-item";
+  const status=labels[r.status]||r.status;
+  el.innerHTML=`<strong>${esc(r.employees?.full_name)} · ${esc(r.leave_categories?.name)}</strong><small>${esc(r.start_date)} إلى ${esc(r.end_date)} · ${esc(r.days)} يوم · ${esc(r.reason||"بدون سبب")}</small><span>${status}</span>`;
+  if(r.status==="pending"){
+   const actions=document.createElement("div");actions.className="actions";
+   [["موافقة","approved"],["رفض","rejected"]].forEach(([label,state])=>{
+    const b=document.createElement("button");b.type="button";b.textContent=label;b.className=state==="rejected"?"secondary":"";
+    b.onclick=()=>decide(r,state,b);actions.append(b);
+   });
+   el.append(actions);
+  }
+  box.append(el);
+ });
+}
 async function loadRequests(){
  const box=$("leaveRequests");if(!box)return;box.textContent="جارٍ تحميل الطلبات…";
  const {data,error}=await db.from("leave_requests").select("id,employee_id,category_id,start_date,end_date,days,reason,status,employees(full_name),leave_categories(code,name)").order("created_at",{ascending:false});
- if(error){box.textContent="تعذر تحميل الطلبات: "+error.message;return;}box.replaceChildren();
- if(!data?.length){box.textContent="لا توجد طلبات حتى الآن.";return;}
- data.forEach(r=>{const el=document.createElement("article");el.className="request-item";
- const status=({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"})[r.status]||r.status;
- el.innerHTML=`<strong>${esc(r.employees?.full_name)} · ${esc(r.leave_categories?.name)}</strong><small>${esc(r.start_date)} إلى ${esc(r.end_date)} · ${esc(r.days)} يوم · ${esc(r.reason||"بدون سبب")}</small><span>${status}</span>`;
- if(r.status==="pending"){const actions=document.createElement("div");actions.className="actions";[["موافقة","approved"],["رفض","rejected"]].forEach(([label,state])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.className=state==="rejected"?"secondary":"";b.onclick=()=>decide(r,state,b);actions.append(b);});el.append(actions);}box.append(el);
- });
+ if(error){box.textContent="تعذر تحميل الطلبات: "+error.message;return;}
+ requestRecords=data||[];renderRequests();
 }
 async function decide(r,status,button){
  button.disabled=true;
