@@ -49,8 +49,8 @@ function mount(){
  $("requestStatusFilter").addEventListener("change",renderRequests);
  $("balanceSearch").addEventListener("input",renderBalancesTable);
  $("balanceCategoryFilter").addEventListener("change",renderBalancesTable);
- $("calendarPrev").addEventListener("click",()=>{calendarCursor.setMonth(calendarCursor.getMonth()-1);renderCalendar();});
- $("calendarNext").addEventListener("click",()=>{calendarCursor.setMonth(calendarCursor.getMonth()+1);renderCalendar();});
+ $("calendarPrev").addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()-1,1);renderCalendar();});
+ $("calendarNext").addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()+1,1);renderCalendar();});
  $("calendarToday").addEventListener("click",()=>{calendarCursor=new Date();renderCalendar();});
  $("refreshAudit").addEventListener("click",loadAuditLogs);
  $("reportExportRequests").addEventListener("click",()=>exportReport("requests"));
