@@ -3,8 +3,9 @@
   const $=id=>document.getElementById(id);
   let installPrompt=null;
   const installButton=$("installApp");
+  if(installButton)installButton.classList.add("hidden");
   if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.warn("Service worker registration failed:",error)));}
-  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;if(installButton)installButton.textContent="تثبيت التطبيق على الجهاز";});
+  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;if(installButton){installButton.textContent="تثبيت التطبيق على الجهاز";installButton.classList.remove("hidden");}});
   window.addEventListener("appinstalled",()=>{installPrompt=null;if(installButton)installButton.classList.add("hidden");if($("installMessage"))$("installMessage").textContent="تم تثبيت تطبيق بالميرا على جهازك.";});
   if(installButton)installButton.addEventListener("click",async()=>{
     if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if($("installMessage"))$("installMessage").textContent=choice?.outcome==="accepted"?"جارٍ تثبيت التطبيق…":"يمكنك تثبيته لاحقًا من قائمة المتصفح.";return;}
