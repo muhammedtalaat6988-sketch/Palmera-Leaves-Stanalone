@@ -103,6 +103,8 @@
     say("employeeMessage","تم إنشاء حساب الموظف وربطه بملفه وحفظ أرصدة الترحيل المدخلة. يجب تغيير كلمة المرور عند أول دخول.",true);
     window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
   });
-  $("changePasswordAction").addEventListener("click",()=>show("changePanel"));\n  $("cancelChangePassword").addEventListener("click",refresh);\n  $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
+  $("changePasswordAction").addEventListener("click",()=>show("changePanel"));
+  $("cancelChangePassword").addEventListener("click",refresh);
+  $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
   client.auth.onAuthStateChange(()=>{setTimeout(refresh,0);});refresh();
 })();
