@@ -7,8 +7,14 @@ const msg=(s)=>{const el=$("leaveMsg");if(el)el.textContent=s;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function mount(){
  const area=$("adminArea");if(!area||$("leaveManager"))return;
- const root=document.createElement("section");root.id="leaveManager";root.innerHTML=`
- <div class="tabs" style="margin-top:24px"><button type="button" data-view="new">طلب إجازة</button><button type="button" data-view="queue">مراجعة الطلبات</button><button type="button" data-view="balances">الأرصدة</button><button type="button" data-view="transactions">حركات الأرصدة</button><button type="button" data-view="categories" id="categorySettingsTab">إعداد أنواع الإجازات</button></div>
+ const shortcuts=area.querySelector(".dashboard-shortcuts");if(!shortcuts)return;
+ const toggle=document.createElement("button");toggle.type="button";toggle.className="shortcut-button";toggle.id="toggleLeaveManagement";toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-controls","leaveManagementPanel");
+ toggle.innerHTML='<span class="shortcut-icon">📅</span><span><strong>إدارة الإجازات</strong><small>تسجيل الطلبات ومراجعتها وإدارة الأرصدة والتقارير</small></span><span class="shortcut-arrow">⌄</span>';shortcuts.append(toggle);
+ const panel=document.createElement("section");panel.id="leaveManagementPanel";panel.className="employee-management hidden";
+ const panelHead=document.createElement("div");panelHead.className="section-title";panelHead.innerHTML='<div><h2>إدارة الإجازات</h2><p class="muted">متابعة طلبات الإجازات والأرصدة وسجل الحركات.</p></div>';
+ const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="إغلاق";close.id="closeLeaveManagement";panelHead.append(close);
+ const root=document.createElement("div");root.id="leaveManager";root.innerHTML=`
+ <div class="tabs" style="margin-top:24px"><button type="button" data-view="new">تسجيل طلب لموظف</button><button type="button" data-view="queue">مراجعة الطلبات</button><button type="button" data-view="balances">الأرصدة</button><button type="button" data-view="transactions">حركات الأرصدة</button><button type="button" data-view="categories" id="categorySettingsTab">إعداد أنواع الإجازات</button></div>
  <div id="leaveMsg" class="message" role="status"></div>
  <section id="leaveNew"><h2>تسجيل طلب إجازة لموظف</h2><form id="leaveForm" class="form-grid">
  <label>الموظف<select id="leaveEmp" required><option value="">اختر الموظف</option></select></label>
@@ -25,12 +31,14 @@ function mount(){
  <button class="wide" type="submit">حفظ الرصيد</button></form>
  <p class="muted">أدخل رصيد الترحيل فقط عند الحاجة. بعد ضبط الاستحقاق الشهري لكل فئة، يضيفه النظام تلقائيًا في أول كل شهر بدءًا من الشهر التالي لإضافة الموظف.</p>
  <div class="report-head"><h2>أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
- area.append(root);
+ panel.append(panelHead,root);area.append(panel);
+ const setPanel=open=>{panel.classList.toggle("hidden",!open);toggle.setAttribute("aria-expanded",String(open));toggle.querySelector(".shortcut-arrow").textContent=open?"⌃":"⌄";if(open)panel.scrollIntoView({behavior:"smooth",block:"start"});};
+ toggle.addEventListener("click",()=>setPanel(panel.classList.contains("hidden")));close.addEventListener("click",()=>setPanel(false));
  const viewMap={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",transactions:"leaveTransactions",categories:"leaveCategories"};
  const viewButtons=[...root.querySelectorAll("[data-view]")];
  const showView=view=>{Object.entries(viewMap).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==view));viewButtons.forEach(button=>{const active=button.dataset.view===view;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});};
  viewButtons.forEach(button=>button.addEventListener("click",()=>showView(button.dataset.view)));
- showView("new");
+ showView("queue");
  $("leaveForm").addEventListener("submit",saveRequest);
  $("balanceForm").addEventListener("submit",saveBalance);
  $("requestSearch").addEventListener("input",renderRequests);
