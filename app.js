@@ -13,6 +13,8 @@
     $("employeeTotal").textContent=String(employeeRecords.length);
     $("employeeActive").textContent=String(active);
     $("employeeInactive").textContent=String(employeeRecords.length-active);
+    if($("dashboardEmployeeCount"))$("dashboardEmployeeCount").textContent=String(employeeRecords.length);
+    if($("dashboardActiveCount"))$("dashboardActiveCount").textContent=String(active);
     const visible=employeeRecords.filter(emp=>{
       const matchesText=(String(emp.full_name||"")+" "+String(emp.department||"")).toLocaleLowerCase("ar").includes(query);
       const matchesStatus=status==="all"||(status==="active"&&emp.is_active)||(status==="inactive"&&!emp.is_active);
