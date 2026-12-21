@@ -29,15 +29,25 @@
   async function refresh(){
     const {data:{session}}=await client.auth.getSession();
     if(!session){currentProfile=null;show("authPanel");return;}
-    const {data:profile,error}=await client.from("profiles").select("role,must_change_password").eq("id",session.user.id).maybeSingle();
+    const {data:profile,error}=await client.from("profiles").select("role,managed_department,must_change_password").eq("id",session.user.id).maybeSingle();
     if(error){show("homePanel");$("roleText").textContent="تعذر قراءة صلاحيات الحساب: "+error.message;return;}
     if(!profile||profile.must_change_password){show("changePanel");return;}
     currentProfile=profile; $("userEmail").textContent=session.user.email||"";
-    $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":"صلاحية: موظف";
+    $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":profile.role==="department_manager"?"صلاحية: رئيس قسم "+(profile.managed_department||""):"صلاحية: موظف";
     show("homePanel");
-    $("adminArea").classList.toggle("hidden",profile.role!=="admin");
-    $("employeeNotice").classList.toggle("hidden",profile.role==="admin");
-    if(profile.role==="admin") await loadEmployees();
+    const canManage=profile.role==="admin"||profile.role==="department_manager";
+    $("adminArea").classList.toggle("hidden",!canManage);
+    $("employeeNotice").classList.toggle("hidden",canManage);
+    const deptInput=$("employeeDepartment");
+    if(profile.role==="department_manager"){
+      deptInput.value=profile.managed_department||"الزراعة";
+      deptInput.readOnly=true;
+      deptInput.setAttribute("aria-readonly","true");
+    } else {
+      deptInput.readOnly=false;
+      deptInput.removeAttribute("aria-readonly");
+    }
+    if(canManage) await loadEmployees();
   }
   $("loginForm").addEventListener("submit",async e=>{
     e.preventDefault();say("message","جارٍ تسجيل الدخول…",true);
