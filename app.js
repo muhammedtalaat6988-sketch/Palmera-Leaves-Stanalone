@@ -48,6 +48,7 @@
     currentProfile=profile; const employeeArea=$("employeeLeaveArea"); if(employeeArea) employeeArea.classList.toggle("hidden",profile.role!=="employee"); $("userEmail").textContent=session.user.email||"";
     $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":profile.role==="department_manager"?"صلاحية: رئيس قسم "+(profile.managed_department||""):"صلاحية: موظف";
     show("homePanel");
+    window.dispatchEvent(new Event("palmera:session-ready"));
     const canManage=profile.role==="admin"||profile.role==="department_manager";
     $("adminArea").classList.toggle("hidden",!canManage);
     $("employeeNotice").classList.toggle("hidden",canManage);
