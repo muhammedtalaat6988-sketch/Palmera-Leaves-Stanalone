@@ -34,6 +34,7 @@ function mount(){
  panel.append(panelHead,root);area.append(panel);
  const setPanel=open=>{panel.classList.toggle("hidden",!open);toggle.setAttribute("aria-expanded",String(open));toggle.querySelector(".shortcut-arrow").textContent=open?"⌃":"⌄";if(open)panel.scrollIntoView({behavior:"smooth",block:"start"});};
  toggle.addEventListener("click",()=>setPanel(panel.classList.contains("hidden")));close.addEventListener("click",()=>setPanel(false));
+ $("dashboardViewRequests").addEventListener("click",()=>{setPanel(true);showView("queue");});
  const viewMap={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",transactions:"leaveTransactions",categories:"leaveCategories"};
  const viewButtons=[...root.querySelectorAll("[data-view]")];
  const showView=view=>{Object.entries(viewMap).forEach(([key,id])=>$(id).classList.toggle("hidden",key!==view));viewButtons.forEach(button=>{const active=button.dataset.view===view;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});};
@@ -170,6 +171,23 @@ function renderRequests(){
  $("requestCountAll").textContent=String(requestRecords.length);
  $("requestCountPending").textContent=String(count("pending"));
  $("requestCountApproved").textContent=String(count("approved"));
+ if($("dashboardPendingCount"))$("dashboardPendingCount").textContent=String(count("pending"));
+ if($("dashboardApprovedCount"))$("dashboardApprovedCount").textContent=String(count("approved"));
+ const dashboardList=$("dashboardPendingList");
+ if(dashboardList){
+  dashboardList.replaceChildren();
+  const pending=requestRecords.filter(x=>x.status==="pending").slice(0,5);
+  if(!pending.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="لا توجد طلبات معلقة حاليًا.";dashboardList.append(empty);}
+  pending.forEach(r=>{
+   const item=document.createElement("article");item.className="dashboard-pending-item";
+   const details=document.createElement("div");
+   const name=document.createElement("strong");name.textContent=r.employees?.full_name||"موظف";
+   const meta=document.createElement("small");meta.textContent=(r.leave_categories?.name||"إجازة")+" · "+r.start_date+" إلى "+r.end_date+" · "+r.days+" يوم";
+   details.append(name,meta);
+   const action=document.createElement("button");action.type="button";action.className="secondary";action.textContent="مراجعة";action.addEventListener("click",()=>{$("dashboardViewRequests").click();});
+   item.append(details,action);dashboardList.append(item);
+  });
+ }
  const labels={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"};
  const rows=requestRecords.filter(r=>{
   const hay=[r.employees?.full_name,r.leave_categories?.name,r.reason,r.start_date,r.end_date].join(" ").toLocaleLowerCase("ar");
