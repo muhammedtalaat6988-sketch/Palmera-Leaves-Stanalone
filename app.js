@@ -45,7 +45,7 @@
     const {data:profile,error}=await client.from("profiles").select("role,managed_department,must_change_password").eq("id",session.user.id).maybeSingle();
     if(error){show("homePanel");$("roleText").textContent="تعذر قراءة صلاحيات الحساب: "+error.message;return;}
     if(!profile||profile.must_change_password){show("changePanel");return;}
-    currentProfile=profile; const employeeArea=$("employeeLeaveArea"); if(employeeArea) employeeArea.classList.toggle("hidden",profile.role!=="employee"); $("userEmail").textContent=session.user.email||"";
+    currentProfile=profile; $("cancelChangePassword").classList.toggle("hidden",!!profile.must_change_password); const employeeArea=$("employeeLeaveArea"); if(employeeArea) employeeArea.classList.toggle("hidden",profile.role!=="employee"); $("userEmail").textContent=session.user.email||"";
     $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":profile.role==="department_manager"?"صلاحية: رئيس قسم "+(profile.managed_department||""):"صلاحية: موظف";
     show("homePanel");
     window.dispatchEvent(new Event("palmera:session-ready"));
@@ -103,6 +103,6 @@
     say("employeeMessage","تم إنشاء حساب الموظف وربطه بملفه وحفظ أرصدة الترحيل المدخلة. يجب تغيير كلمة المرور عند أول دخول.",true);
     window.dispatchEvent(new Event("palmera:employees-updated"));await loadEmployees();
   });
-  $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
+  $("changePasswordAction").addEventListener("click",()=>show("changePanel"));\n  $("cancelChangePassword").addEventListener("click",refresh);\n  $("logout").addEventListener("click",async()=>{await client.auth.signOut();await refresh();});
   client.auth.onAuthStateChange(()=>{setTimeout(refresh,0);});refresh();
 })();
