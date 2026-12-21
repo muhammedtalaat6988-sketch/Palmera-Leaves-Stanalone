@@ -86,10 +86,14 @@ async function saveBalance(ev){
  }
  if(result.error)return msg("تعذر حفظ الرصيد: "+result.error.message);
  const {data:{user}}=await db.auth.getUser();
- await db.from("leave_balance_transactions").insert([
-  {employee_id,category_id,transaction_type:"adjustment",amount:carryover,note:"إعداد/تحديث الرصيد المرحّل",created_by:user.id},
-  {employee_id,category_id,transaction_type:"adjustment",amount:accrued,note:"إعداد/تحديث الرصيد المستحق",created_by:user.id}
- ]);
+ const carryDelta=carryover-Number(existing?.carryover||0), accruedDelta=accrued-Number(existing?.accrued||0);
+ const movements=[];
+ if(carryDelta!==0)movements.push({employee_id,category_id,transaction_type:"adjustment",amount:carryDelta,note:"تعديل الرصيد المرحّل",created_by:user.id});
+ if(accruedDelta!==0)movements.push({employee_id,category_id,transaction_type:"adjustment",amount:accruedDelta,note:"تعديل الرصيد المستحق",created_by:user.id});
+ if(movements.length){
+  const {error:logError}=await db.from("leave_balance_transactions").insert(movements);
+  if(logError)return msg("تم حفظ الرصيد لكن تعذر تسجيل الحركة: "+logError.message);
+ }
  $("balanceForm").reset();$("balanceCarry").value="0";$("balanceAccrued").value="0";
  msg("تم حفظ الرصيد.");await loadBalances();
 }
