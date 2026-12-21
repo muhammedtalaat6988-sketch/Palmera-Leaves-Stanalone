@@ -40,7 +40,7 @@ async function refreshStaff(){
 async function init(){
  const {data:{session}}=await db.auth.getSession();if(!session)return;
  const {data:p}=await db.from("profiles").select("role,must_change_password").eq("id",session.user.id).maybeSingle();
- if(!p||p.role!=="admin"||p.must_change_password)return;
+ if(!p||!["admin","department_manager"].includes(p.role)||p.must_change_password)return;
  mount();
  const [e,c]=await Promise.all([
   db.from("employees").select("id,full_name,department").eq("is_active",true).order("full_name"),
