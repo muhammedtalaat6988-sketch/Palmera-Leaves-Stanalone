@@ -4,14 +4,23 @@
   const panels=["authPanel","changePanel","homePanel"];
   const show=id=>panels.forEach(x=>$(x).classList.toggle("hidden",x!==id));
   const say=(id,msg,ok=false)=>{ $(id).textContent=msg; $(id).style.color=ok?"#17634d":"#a13d32"; };
-  let currentProfile=null;
-  async function loadEmployees(){
-    const list=$("employeeList"); list.textContent="جارٍ تحميل الموظفين…";
-    const {data,error}=await client.from("employees").select("id,full_name,department,is_active").order("created_at",{ascending:false});
-    if(error){list.textContent="تعذر تحميل الموظفين: "+error.message;return;}
+  let currentProfile=null, employeeRecords=[];
+  function renderEmployees(){
+    const list=$("employeeList");if(!list)return;
+    const query=($("employeeSearch")?.value||"").trim().toLocaleLowerCase("ar");
+    const status=$("employeeStatusFilter")?.value||"all";
+    const active=employeeRecords.filter(x=>x.is_active).length;
+    $("employeeTotal").textContent=String(employeeRecords.length);
+    $("employeeActive").textContent=String(active);
+    $("employeeInactive").textContent=String(employeeRecords.length-active);
+    const visible=employeeRecords.filter(emp=>{
+      const matchesText=(String(emp.full_name||"")+" "+String(emp.department||"")).toLocaleLowerCase("ar").includes(query);
+      const matchesStatus=status==="all"||(status==="active"&&emp.is_active)||(status==="inactive"&&!emp.is_active);
+      return matchesText&&matchesStatus;
+    });
     list.replaceChildren();
-    if(!data.length){list.textContent="لا يوجد موظفون مضافون حتى الآن.";return;}
-    data.forEach(emp=>{
+    if(!visible.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent=employeeRecords.length?"لا توجد نتائج مطابقة للبحث أو التصفية.":"لا يوجد موظفون مضافون حتى الآن.";list.append(empty);return;}
+    visible.forEach(emp=>{
       const item=document.createElement("div"); item.className="employee-item";
       const info=document.createElement("div");
       const name=document.createElement("strong"); name.textContent=emp.full_name;
@@ -39,6 +48,22 @@
       actions.append(btn,del);item.append(info,actions);list.append(item);
     });
   }
+  async function loadEmployees(){
+    const list=$("employeeList");if(list)list.textContent="جارٍ تحميل الموظفين…";
+    const {data,error}=await client.from("employees").select("id,full_name,department,is_active").order("created_at",{ascending:false});
+    if(error){if(list)list.textContent="تعذر تحميل الموظفين: "+error.message;return;}
+    employeeRecords=data||[];
+    renderEmployees();
+  }
+  function exportEmployees(){
+    const rows=employeeRecords.map(x=>[x.full_name,x.department,x.is_active?"نشط":"موقوف"]);
+    const csv="\uFEFF"+[["اسم الموظف","القسم","حالة الحساب"],...rows].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="قائمة-موظفي-بالميرا.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+  }
+  $("employeeSearch").addEventListener("input",renderEmployees);
+  $("employeeStatusFilter").addEventListener("change",renderEmployees);
+  $("exportEmployees").addEventListener("click",exportEmployees);
   async function refresh(){
     const {data:{session}}=await client.auth.getSession();
     if(!session){currentProfile=null;show("authPanel");return;}
