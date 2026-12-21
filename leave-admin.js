@@ -23,7 +23,7 @@ function mount(){
  <label>الرصيد المرحّل<input id="balanceCarry" type="number" min="0" step=".01" value="0" required></label>
  <label>الرصيد المستحق الحالي<input id="balanceAccrued" type="number" min="0" step=".01" value="0" required></label>
  <button class="wide" type="submit">حفظ الرصيد</button></form>
- <p class="muted">أدخل الترحيل والاستحقاق الفعليين. لا يحسب النظام استحقاقًا تلقائيًا قبل ضبط قواعد كل فئة.</p>
+ <p class="muted">أدخل رصيد الترحيل فقط عند الحاجة. بعد ضبط الاستحقاق الشهري لكل فئة، يضيفه النظام تلقائيًا في أول كل شهر بدءًا من الشهر التالي لإضافة الموظف.</p>
  <h2>أرصدة الموظفين</h2><div id="leaveBalanceRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">الاستحقاق الشهري يبدأ من أول الشهر التالي لتاريخ إضافة الموظف. لا يُستخدم تاريخ التعيين.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>`;
  area.append(root);
  root.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{const map={new:"leaveNew",queue:"leaveQueue",balances:"leaveBalances",categories:"leaveCategories"};Object.entries(map).forEach(([v,id])=>$(id).classList.toggle("hidden",v!==b.dataset.view));}));
