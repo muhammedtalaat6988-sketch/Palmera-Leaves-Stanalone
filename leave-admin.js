@@ -78,6 +78,11 @@ async function init(){
  const {data:p}=await db.from("profiles").select("role,must_change_password").eq("id",session.user.id).maybeSingle();
  if(!p||p.must_change_password)return;
  if(p.role==="employee"){await initEmployee(session.user);return;}
+ if(p.role==="admin"){
+  const {data:ownEmployee,error:ownEmployeeError}=await db.from("employees").select("id").eq("auth_user_id",session.user.id).maybeSingle();
+  if(ownEmployeeError)console.warn("Admin employee profile lookup failed:",ownEmployeeError);
+  if(ownEmployee)await initEmployee(session.user);
+ }
  if(!["admin","department_manager"].includes(p.role))return;
  activeRole=p.role;
  if(initializedAdminUser===session.user.id){await Promise.all([refreshStaff(),loadRequests(),loadBalances(),loadTransactions()]);return;}
