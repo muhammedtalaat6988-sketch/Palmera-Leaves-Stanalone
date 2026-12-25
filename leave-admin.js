@@ -2,7 +2,7 @@
 "use strict";
 const cfg=window.APP_CONFIG,db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
-let staff=[],types=[],requestRecords=[],activeRole="employee",initializedAdminUser=null,calendarCursor=new Date(),myLeaveBalanceCache=new Map(),currentUserId=null;
+let staff=[],types=[],requestRecords=[],activeRole="employee",initializedAdminUser=null,calendarCursor=new Date(),myLeaveBalanceCache=new Map();
 const msg=(s)=>{const el=$("leaveMsg");if(el)el.textContent=s;};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function mount(){
