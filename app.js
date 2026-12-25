@@ -131,7 +131,7 @@
       $("employeeNotice").classList.toggle("hidden",canManage);
       $("employeeForm").classList.toggle("hidden",!canManage);
       const employeeArea=$("employeeLeaveArea");
-      if(employeeArea)employeeArea.classList.toggle("hidden",profile.role!=="employee");
+      if(employeeArea)employeeArea.classList.toggle("hidden",!["employee","admin"].includes(profile.role));
       $("userEmail").textContent=session.user.email||"";
       $("roleText").textContent=profile.role==="admin"?"صلاحية: المدير العام":managerRole?"صلاحية: رئيس قسم "+(profile.managed_department||""):"صلاحية: موظف";
       let displayName=session.user.user_metadata?.full_name||session.user.user_metadata?.name||"";
