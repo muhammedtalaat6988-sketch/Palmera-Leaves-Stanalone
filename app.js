@@ -120,7 +120,7 @@
       const {data:{session}}=await client.auth.getSession();
       if(!session){currentProfile=null;show("authPanel");return;}
       const {data:profile,error}=await client.from("profiles").select("role,managed_department,must_change_password").eq("id",session.user.id).maybeSingle();
-      if(error){show("homePanel");$("roleText").textContent="تعذر قراءة صلاحيات الحساب: "+error.message;return;}
+      if(error){currentProfile=null;show("homePanel");$("adminArea").classList.add("hidden");$("employeeNotice").classList.add("hidden");$("roleText").textContent="تعذر قراءة صلاحيات الحساب: "+error.message;return;}
       $("cancelChangePassword").classList.toggle("hidden",!profile||!!profile.must_change_password);
       if(!profile||profile.must_change_password){show("changePanel");return;}
       currentProfile=profile;
@@ -158,8 +158,11 @@
     } catch(error) {
       console.error("Palmera session refresh failed:",error);
       show("homePanel");
+      const canManage=!!currentProfile&&["admin","department_manager"].includes(currentProfile.role);
       const area=$("adminArea");
-      if(area)area.classList.remove("hidden");
+      if(area)area.classList.toggle("hidden",!canManage);
+      if($("employeeNotice"))$("employeeNotice").classList.toggle("hidden",canManage);
+      if($("employeeForm"))$("employeeForm").classList.toggle("hidden",!canManage);
       if($("roleText"))$("roleText").textContent="حدث خطأ أثناء تحميل لوحة التحكم: "+(error?.message||"خطأ غير معروف");
     }
   }
