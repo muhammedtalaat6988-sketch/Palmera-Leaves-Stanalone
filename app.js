@@ -1,6 +1,7 @@
 (() => {
   const cfg=window.APP_CONFIG, client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
   const $=id=>document.getElementById(id);
+  const normalizeDepartment=value=>String(value??"").normalize("NFC").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/\s+/g," ").trim().replace(/[أإآ]/g,"ا").replace(/ه$/,"ة");
   let installPrompt=null;
   const installButton=$("installApp");
   if(installButton)installButton.classList.add("hidden");
@@ -185,15 +186,15 @@
   });
   $("employeeForm").addEventListener("submit",async e=>{
     e.preventDefault();say("employeeMessage","جارٍ حفظ الموظف…",true);
-    const full_name=$("employeeName").value.trim(),department=$("employeeDepartment").value.trim();
+    const full_name=$("employeeName").value.trim();let department=$("employeeDepartment").value.trim();
     const job_title=$("employeeJobTitle").value.trim(),hire_date=$("employeeHireDate").value||null,notes=$("employeeNotes").value.trim();
     const email=$("employeeEmail").value.trim(),password=$("employeePassword").value;
     const role=currentProfile?.role==="department_manager"?"employee":$("employeeRole").value;
     const opening={73:Number($("carry73").value||0),82:Number($("carry82").value||0),96:Number($("carry96").value||0)};
     if(!full_name||!department||!email||password.length<8)return say("employeeMessage","أكمل البيانات وتأكد أن كلمة المرور 8 أحرف على الأقل.");
-    if(currentProfile?.role==="department_manager"&&department!==currentProfile.managed_department)return say("employeeMessage","يمكنك إضافة موظفين داخل قسمك فقط.");
+    if(currentProfile?.role==="department_manager"&&normalizeDepartment(department)!==normalizeDepartment(currentProfile.managed_department))return say("employeeMessage","يمكنك إضافة موظفين داخل قسمك فقط.");if(currentProfile?.role==="department_manager")department=currentProfile.managed_department;
     if(Object.values(opening).some(v=>!Number.isFinite(v)||v<0))return say("employeeMessage","أرصدة الترحيل يجب أن تكون أرقامًا غير سالبة.");
-    if(role==="department_manager"&&department!=="الزراعة")return say("employeeMessage","صلاحية رئيس قسم الزراعة مخصصة لقسم الزراعة فقط.");
+    if(role==="department_manager"&&normalizeDepartment(department)!==normalizeDepartment("الزراعة"))return say("employeeMessage","صلاحية رئيس قسم الزراعة مخصصة لقسم الزراعة فقط.");if(role==="department_manager")department="الزراعة";
     const {data,error}=await client.functions.invoke("create-employee-account",{body:{full_name,department,job_title,hire_date,notes,email,password,role}});
     if(error)return say("employeeMessage","تعذر إنشاء الحساب: "+error.message);
     if(data?.error)return say("employeeMessage",data.error);
