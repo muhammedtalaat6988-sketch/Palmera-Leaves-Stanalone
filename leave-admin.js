@@ -111,29 +111,23 @@ async function init(){
 
 function renderCategorySettings(){
  const box=$("categorySettingsRows");if(!box)return;box.replaceChildren();
+ const intro=document.createElement("p");intro.className="muted";intro.textContent="إدارة أسماء أنواع الإجازات فقط. لا توجد استحقاقات تلقائية؛ تُضاف الأرصدة يدويًا لكل موظف.";box.append(intro);
  types.forEach(x=>{
   const row=document.createElement("article");row.className="request-item";
   const title=document.createElement("strong");title.textContent="الفئة "+x.code;
-  const name=document.createElement("label");name.textContent="اسم النوع";
-  const nameInput=document.createElement("input");nameInput.value=x.name;nameInput.maxLength=100;name.append(nameInput);
-  const annual=document.createElement("label");annual.textContent="الاستحقاق السنوي";
-  const annualInput=document.createElement("input");annualInput.type="number";annualInput.min="0";annualInput.step=".01";annualInput.value=x.annual_entitlement;annual.append(annualInput);
-  const monthly=document.createElement("label");monthly.textContent="الاستحقاق الشهري";
-  const monthlyInput=document.createElement("input");monthlyInput.type="number";monthlyInput.min="0";monthlyInput.step=".0001";monthlyInput.value=x.monthly_accrual;monthly.append(monthlyInput);
-  const save=document.createElement("button");save.type="button";save.textContent="حفظ إعدادات الفئة";
+  const name=document.createElement("label");name.textContent="اسم نوع الإجازة";
+  const input=document.createElement("input");input.value=x.name;input.maxLength=100;name.append(input);
+  const save=document.createElement("button");save.type="button";save.textContent="حفظ الاسم";
   save.addEventListener("click",async()=>{
-   const av=Number(annualInput.value),mv=Number(monthlyInput.value),nm=nameInput.value.trim();
-   if(!nm||av<0||mv<0||!Number.isFinite(av)||!Number.isFinite(mv)){msg("راجع اسم الفئة وقيم الاستحقاق.");return;}
+   const value=input.value.trim();if(!value){msg("اكتب اسمًا صحيحًا لنوع الإجازة.");return;}
    save.disabled=true;
-   const {error}=await db.from("leave_categories").update({name:nm,annual_entitlement:av,monthly_accrual:mv}).eq("id",x.id);
+   const {error}=await db.from("leave_categories").update({name:value}).eq("id",x.id);
    save.disabled=false;
-   if(error){msg("تعذر حفظ إعدادات الفئة: "+error.message);return;}
-   x.name=nm;x.annual_entitlement=av;x.monthly_accrual=mv;
-   msg("تم حفظ إعدادات الفئة "+x.code+".");
-   const opts=document.querySelectorAll("#leaveType option,#balanceType option,#myLeaveType option");
-   opts.forEach(o=>{if(o.value===String(x.id))o.textContent=x.code+" - "+nm;});
+   if(error){msg("تعذر حفظ اسم النوع: "+error.message);return;}
+   x.name=value;msg("تم تحديث اسم نوع الإجازة.");
+   document.querySelectorAll("#leaveType option,#balanceType option,#myLeaveType option").forEach(o=>{if(o.value===String(x.id))o.textContent=x.code+" - "+value;});
   });
-  row.append(title,name,annual,monthly,save);box.append(row);
+  row.append(title,name,save);box.append(row);
  });
 }
 async function saveRequest(ev){
