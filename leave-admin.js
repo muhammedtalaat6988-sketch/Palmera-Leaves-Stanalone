@@ -23,15 +23,16 @@ function mount(){
  <label>عدد الأيام<input id="leaveDays" type="number" min=".5" step=".5" required></label><label>السبب<input id="leaveReason" maxlength="500"></label><button class="wide" type="submit">حفظ الطلب</button></form></section>
  <section id="leaveQueue" class="hidden"><div class="report-head"><h2>طلبات الإجازة</h2><div class="report-actions"><button type="button" class="secondary" id="exportRequests">تصدير Excel</button><button type="button" class="secondary" id="printRequests">طباعة</button></div></div><div class="request-overview"><article><span>كل الطلبات</span><strong id="requestCountAll">—</strong></article><article><span>قيد المراجعة</span><strong id="requestCountPending">—</strong></article><article><span>تمت الموافقة</span><strong id="requestCountApproved">—</strong></article></div><div class="employee-tools request-tools"><label>بحث في الطلبات<input id="requestSearch" type="search" placeholder="اسم الموظف أو نوع الإجازة..." autocomplete="off"></label><label>حالة الطلب<select id="requestStatusFilter"><option value="all">كل الحالات</option><option value="pending">قيد المراجعة</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option><option value="cancelled">ملغي</option></select></label></div><div id="leaveRequests" class="employee-list">جارٍ التحميل…</div></section>
  <section id="leaveCalendar" class="hidden"><div class="report-head"><div><h2>تقويم الإجازات</h2><p class="muted">الإجازات المعتمدة والطلبات قيد المراجعة في نطاق صلاحيتك.</p></div><div class="actions"><button type="button" class="secondary" id="calendarPrev">السابق</button><button type="button" class="secondary" id="calendarToday">اليوم</button><button type="button" class="secondary" id="calendarNext">التالي</button></div></div><div id="calendarMonthTitle" class="calendar-month-title"></div><div class="calendar-legend"><span><i class="approved-dot"></i> معتمدة</span><span><i class="pending-dot"></i> قيد المراجعة</span></div><div id="leaveCalendarGrid" class="leave-calendar-grid"></div></section>
- <section id="leaveBalances" class="hidden"><h2>إعداد رصيد موظف</h2>
+ <section id="leaveBalances" class="hidden"><h2>إضافة رصيد إجازة يدويًا</h2>
+ <p class="muted">كل إضافة تخص موظفًا واحدًا ونوع إجازة واحدًا. الرصيد يضاف إلى رصيده الحالي ولا يوجد استحقاق تلقائي.</p>
  <form id="balanceForm" class="form-grid">
  <label>الموظف<select id="balanceEmp" required><option value="">اختر الموظف</option></select></label>
  <label>نوع الإجازة<select id="balanceType" required><option value="">اختر النوع</option></select></label>
- <label>الرصيد المرحّل<input id="balanceCarry" type="number" min="0" step=".01" value="0" required></label>
- <label>الرصيد المستحق الحالي<input id="balanceAccrued" type="number" min="0" step=".01" value="0" required></label>
- <button class="wide" type="submit">حفظ الرصيد</button></form>
- <p class="muted">أدخل رصيد الترحيل فقط عند الحاجة. بعد ضبط الاستحقاق الشهري لكل فئة، يضيفه النظام تلقائيًا في أول كل شهر بدءًا من الشهر التالي لإضافة الموظف.</p>
- <div class="report-head"><h2>أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير CSV لـ Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div class="employee-tools"><label>بحث باسم الموظف أو القسم<input id="balanceSearch" type="search" placeholder="ابحث عن موظف..."></label><label>فئة الإجازة<select id="balanceCategoryFilter"><option value="all">كل الفئات</option></select></label></div><div id="balanceSummary" class="balance-summary"></div><div id="leaveBalanceRows" class="table-wrap">جارٍ التحميل…</div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">تاريخ التعيين يحدد فئة 73 أو 82 فقط؛ يبدأ الاستحقاق من أول الشهر التالي لتاريخ إضافة الموظف، ولا يُحتسب بأثر رجعي.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>
+ <label>عدد الأيام المراد إضافتها<input id="balanceAmount" type="number" min=".01" max="3650" step=".01" placeholder="مثال: 21" required></label>
+ <label class="wide">بيان الإضافة / ملاحظات<input id="balanceNote" maxlength="300" placeholder="مثال: رصيد سنوي معتمد لعام 2027"></label>
+ <button class="wide" type="submit">إضافة الرصيد للموظف</button></form>
+ <div class="report-head"><h2>كشف أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير CSV لـ Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div class="employee-tools"><label>بحث باسم الموظف أو القسم<input id="balanceSearch" type="search" placeholder="ابحث عن موظف..."></label><label>فئة الإجازة<select id="balanceCategoryFilter"><option value="all">كل الفئات</option></select></label></div><div id="balanceSummary" class="balance-summary"></div><div id="leaveBalanceRows" class="table-wrap">جارٍ التحميل…</div>
+ <div class="panel-lite" style="margin-top:22px;padding:16px;border-radius:14px"><div class="report-head"><div><h3>كشف حساب موظف تفصيلي</h3><p class="muted">الأرصدة الحالية لكل أنواع الإجازات مع سجل كل إضافة وخصم وتسوية.</p></div></div><label>اختر الموظف<select id="balanceStatementEmp"><option value="">اختر الموظف</option></select></label><div id="balanceEmployeeStatement" class="table-wrap">اختر موظفًا لعرض كشف حسابه.</div></div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">تاريخ التعيين يحدد فئة 73 أو 82 فقط؛ يبدأ الاستحقاق من أول الشهر التالي لتاريخ إضافة الموظف، ولا يُحتسب بأثر رجعي.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>
  <section id="leaveReports" class="hidden"><h2>مركز التقارير</h2><p class="muted">اختر التقرير المطلوب. ملفات التصدير بصيغة CSV المتوافقة مع Excel.</p><div class="report-cards"><article><h3>تقرير طلبات الإجازات</h3><p>الحالات والفترات والأقسام وأسباب الطلبات.</p><div class="actions"><button type="button" id="reportExportRequests">تصدير</button><button type="button" class="secondary" id="reportPrintRequests">طباعة</button></div></article><article><h3>تقرير أرصدة الإجازات</h3><p>الترحيل والاستحقاق والمستخدم والمتاح لكل موظف وفئة.</p><div class="actions"><button type="button" id="reportExportBalances">تصدير</button><button type="button" class="secondary" id="reportPrintBalances">طباعة</button></div></article><article><h3>تقرير حركات الأرصدة</h3><p>كل حركات الإضافة والخصم والتسويات المسجلة.</p><div class="actions"><button type="button" id="reportExportTransactions">تصدير</button><button type="button" class="secondary" id="reportPrintTransactions">طباعة</button></div></article></div></section>
  <section id="leaveAudit" class="hidden"><div class="report-head"><div><h2>سجل المراجعة والتغييرات</h2><p class="muted">آخر 200 عملية مسجلة على الموظفين والطلبات والأرصدة وإعدادات الإجازات.</p></div><button type="button" class="secondary" id="refreshAudit">تحديث السجل</button></div><div id="auditLogRows" class="audit-log-list">جارٍ تحميل السجل…</div></section>`;
  panel.append(panelHead,root);area.append(panel);
@@ -49,6 +50,7 @@ function mount(){
  $("requestStatusFilter").addEventListener("change",renderRequests);
  $("balanceSearch").addEventListener("input",renderBalancesTable);
  $("balanceCategoryFilter").addEventListener("change",renderBalancesTable);
+ $("balanceStatementEmp").addEventListener("change",loadBalanceStatement);
  $("calendarPrev").addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()-1,1);renderCalendar();});
  $("calendarNext").addEventListener("click",()=>{calendarCursor=new Date(calendarCursor.getFullYear(),calendarCursor.getMonth()+1,1);renderCalendar();});
  $("calendarToday").addEventListener("click",()=>{calendarCursor=new Date();renderCalendar();});
@@ -67,7 +69,7 @@ function mount(){
  $("printTransactions").addEventListener("click",()=>printReport("transactions"));
 }
 function fillEmployeeOptions(){
- ["leaveEmp","balanceEmp"].forEach(id=>{const el=$(id);if(!el)return;const selected=el.value;el.replaceChildren(new Option("اختر الموظف",""));staff.forEach(x=>{const o=new Option(x.full_name+(x.department?" · "+x.department:""),x.id);el.append(o);});if(staff.some(x=>x.id===selected))el.value=selected;});
+ ["leaveEmp","balanceEmp","balanceStatementEmp"].forEach(id=>{const el=$(id);if(!el)return;const selected=el.value;el.replaceChildren(new Option("اختر الموظف",""));staff.forEach(x=>{const o=new Option(x.full_name+(x.department?" · "+x.department:""),x.id);el.append(o);});if(staff.some(x=>x.id===selected))el.value=selected;});
 }
 async function refreshStaff(){
  const {data,error}=await db.from("employees").select("id,full_name,department").eq("is_active",true).order("full_name");
@@ -309,12 +311,15 @@ async function decide(r,status,button){
 async function saveBalance(ev){
  ev.preventDefault();
  const employee_id=$("balanceEmp").value,category_id=Number($("balanceType").value);
- const carryover=Number($("balanceCarry").value),accrued=Number($("balanceAccrued").value);
- if(carryover<0||accrued<0)return msg("لا يمكن إدخال رصيد سالب.");
- const {error}=await db.rpc("set_employee_leave_balance",{p_employee_id:employee_id,p_category_id:category_id,p_carryover:carryover,p_accrued:accrued});
- if(error)return msg("تعذر حفظ الرصيد: "+error.message);
- $("balanceForm").reset();$("balanceCarry").value="0";$("balanceAccrued").value="0";
- msg("تم حفظ الرصيد وتسجيل حركاته معاً.");await loadBalances();
+ const amount=Number($("balanceAmount").value),note=$("balanceNote").value.trim();
+ if(!employee_id||!category_id||!Number.isFinite(amount)||amount<=0)return msg("اختر الموظف ونوع الإجازة وأدخل عدد أيام صحيح.");
+ const button=$("balanceForm").querySelector('button[type="submit"]');button.disabled=true;
+ const {error}=await db.rpc("add_employee_leave_balance",{p_employee_id:employee_id,p_category_id:category_id,p_amount:amount,p_note:note||null});
+ button.disabled=false;
+ if(error)return msg("تعذر إضافة الرصيد: "+error.message);
+ $("balanceForm").reset();
+ msg("تمت إضافة "+amount+" يوم للموظف وتسجيل الحركة بتاريخها.");await loadBalances();await loadTransactions();
+ $("balanceStatementEmp").value=employee_id;await loadBalanceStatement();
 }
 let balanceRows=[];
 async function loadBalances(){
@@ -331,6 +336,8 @@ async function loadBalances(){
   return {employee_id:emp.id,full_name:emp.full_name,department:emp.department,is_active:emp.is_active,category_id:cat.id,code:cat.code,name:cat.name,carryover:Number(x.carryover),accrued:Number(x.accrued),used:Number(x.used),available:Number(x.carryover)+Number(x.accrued)-Number(x.used)};
  }));
  renderBalancesTable();
+ const statement=$("balanceStatementEmp");if(statement&&!statement.value&&staff.length)statement.value=staff[0].id;
+ await loadBalanceStatement();
 }
 function renderBalancesTable(){
  const box=$("leaveBalanceRows");if(!box)return;
@@ -357,6 +364,31 @@ function renderBalancesTable(){
 }
 
 
+async function loadBalanceStatement(){
+ const box=$("balanceEmployeeStatement"),employeeId=$("balanceStatementEmp")?.value;if(!box)return;
+ if(!employeeId){box.textContent="اختر موظفًا لعرض كشف حسابه.";return;}
+ box.textContent="جارٍ إعداد كشف الحساب…";
+ const employee=staff.find(x=>x.id===employeeId);
+ const rows=balanceRows.filter(x=>x.employee_id===employeeId);
+ const {data,error}=await db.from("leave_balance_transactions")
+  .select("transaction_type,amount,note,created_at,leave_categories(code,name)")
+  .eq("employee_id",employeeId).order("created_at",{ascending:false}).limit(500);
+ if(error){box.textContent="تعذر تحميل كشف الحساب: "+error.message;return;}
+ box.replaceChildren();
+ const heading=document.createElement("p");heading.textContent=(employee?.full_name||"الموظف")+" · "+(employee?.department||"");box.append(heading);
+ const table=document.createElement("table");table.className="data-table";
+ const head=document.createElement("thead"),hr=document.createElement("tr");
+ ["نوع الإجازة","المرحل","الإضافات اليدوية","المستخدم","الرصيد المتاح"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});head.append(hr);table.append(head);
+ const body=document.createElement("tbody");
+ rows.forEach(x=>{const tr=document.createElement("tr");[x.code+" · "+x.name,x.carryover,x.accrued,x.used,x.available].forEach((v,i)=>{const td=document.createElement("td");td.textContent=String(v);if(i>0)td.className="numeric";tr.append(td);});body.append(tr);});
+ table.append(body);box.append(table);
+ const title=document.createElement("h4");title.textContent="تفاصيل الحركات";box.append(title);
+ if(!data?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد حركات مسجلة لهذا الموظف.";box.append(empty);return;}
+ const labels={opening:"رصيد افتتاحي",carryover:"ترحيل",accrual:"استحقاق",usage:"خصم إجازة",reversal:"عكس حركة",adjustment:"إضافة / تسوية"};
+ const ledger=document.createElement("div");ledger.className="employee-list";
+ data.forEach(x=>{const item=document.createElement("div");item.className="employee-item";item.textContent=(x.leave_categories?.code||"")+" · "+(labels[x.transaction_type]||x.transaction_type)+" · "+Number(x.amount).toLocaleString("ar-EG")+" يوم · "+(x.note||"بدون ملاحظة")+" · "+new Date(x.created_at).toLocaleString("ar-EG");ledger.append(item);});
+ box.append(ledger);
+}
 async function loadTransactions(){
  const box=$("leaveTransactionRows");if(!box)return;box.textContent="جارٍ تحميل سجل الحركات…";
  const {data,error}=await db.from("leave_balance_transactions").select("transaction_type,amount,note,created_at,employees(full_name),leave_categories(code,name)").order("created_at",{ascending:false}).limit(500);
