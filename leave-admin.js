@@ -32,7 +32,7 @@ function mount(){
  <label class="wide">بيان الإضافة / ملاحظات<input id="balanceNote" maxlength="300" placeholder="مثال: رصيد سنوي معتمد لعام 2027"></label>
  <button class="wide" type="submit">إضافة الرصيد للموظف</button></form>
  <div class="report-head"><h2>كشف أرصدة الموظفين</h2><div class="report-actions"><button type="button" class="secondary" id="exportBalances">تصدير CSV لـ Excel</button><button type="button" class="secondary" id="printBalances">طباعة</button></div></div><div class="employee-tools"><label>بحث باسم الموظف أو القسم<input id="balanceSearch" type="search" placeholder="ابحث عن موظف..."></label><label>فئة الإجازة<select id="balanceCategoryFilter"><option value="all">كل الفئات</option></select></label></div><div id="balanceSummary" class="balance-summary"></div><div id="leaveBalanceRows" class="table-wrap">جارٍ التحميل…</div>
- <div class="panel-lite" style="margin-top:22px;padding:16px;border-radius:14px"><div class="report-head"><div><h3>كشف حساب موظف تفصيلي</h3><p class="muted">الأرصدة الحالية لكل أنواع الإجازات مع سجل كل إضافة وخصم وتسوية.</p></div></div><label>اختر الموظف<select id="balanceStatementEmp"><option value="">اختر الموظف</option></select></label><div id="balanceEmployeeStatement" class="table-wrap">اختر موظفًا لعرض كشف حسابه.</div></div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات والاستحقاق الشهري</h2><p class="muted">تاريخ التعيين يحدد فئة 73 أو 82 فقط؛ يبدأ الاستحقاق من أول الشهر التالي لتاريخ إضافة الموظف، ولا يُحتسب بأثر رجعي.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>
+ <div class="panel-lite" style="margin-top:22px;padding:16px;border-radius:14px"><div class="report-head"><div><h3>كشف حساب موظف تفصيلي</h3><p class="muted">الأرصدة الحالية لكل أنواع الإجازات مع سجل كل إضافة وخصم وتسوية.</p></div></div><label>اختر الموظف<select id="balanceStatementEmp"><option value="">اختر الموظف</option></select></label><div id="balanceEmployeeStatement" class="table-wrap">اختر موظفًا لعرض كشف حسابه.</div></div></section><section id="leaveTransactions" class="hidden"><div class="report-head"><h2>سجل حركات الأرصدة</h2><div class="report-actions"><button type="button" class="secondary" id="exportTransactions">تصدير Excel</button><button type="button" class="secondary" id="printTransactions">طباعة</button></div></div><div id="leaveTransactionRows" class="employee-list">جارٍ التحميل…</div></section><section id="leaveCategories" class="hidden"><h2>إعداد أنواع الإجازات</h2><p class="muted">تُستخدم الأنواع لتصنيف الإجازات فقط. جميع الأرصدة تُضاف يدويًا لكل موظف على حدة.</p><div id="categorySettingsRows" class="employee-list">جارٍ التحميل…</div></section>
  <section id="leaveReports" class="hidden"><h2>مركز التقارير</h2><p class="muted">اختر التقرير المطلوب. ملفات التصدير بصيغة CSV المتوافقة مع Excel.</p><div class="report-cards"><article><h3>تقرير طلبات الإجازات</h3><p>الحالات والفترات والأقسام وأسباب الطلبات.</p><div class="actions"><button type="button" id="reportExportRequests">تصدير</button><button type="button" class="secondary" id="reportPrintRequests">طباعة</button></div></article><article><h3>تقرير أرصدة الإجازات</h3><p>الترحيل والاستحقاق والمستخدم والمتاح لكل موظف وفئة.</p><div class="actions"><button type="button" id="reportExportBalances">تصدير</button><button type="button" class="secondary" id="reportPrintBalances">طباعة</button></div></article><article><h3>تقرير حركات الأرصدة</h3><p>كل حركات الإضافة والخصم والتسويات المسجلة.</p><div class="actions"><button type="button" id="reportExportTransactions">تصدير</button><button type="button" class="secondary" id="reportPrintTransactions">طباعة</button></div></article></div></section>
  <section id="leaveAudit" class="hidden"><div class="report-head"><div><h2>سجل المراجعة والتغييرات</h2><p class="muted">آخر 200 عملية مسجلة على الموظفين والطلبات والأرصدة وإعدادات الإجازات.</p></div><button type="button" class="secondary" id="refreshAudit">تحديث السجل</button></div><div id="auditLogRows" class="audit-log-list">جارٍ تحميل السجل…</div></section>`;
  panel.append(panelHead,root);area.append(panel);
@@ -162,7 +162,7 @@ async function reportData(kind){
  if(kind==="transactions"){
   const {data,error}=await db.from("leave_balance_transactions").select("transaction_type,amount,note,created_at,employees(full_name,department),leave_categories(code,name)").order("created_at",{ascending:false}).limit(500);
   if(error)throw error;
-  const labels={opening:"رصيد افتتاحي",carryover:"ترحيل",accrual:"استحقاق",usage:"خصم إجازة",reversal:"عكس حركة",adjustment:"تسوية"};
+  const labels={opening:"رصيد افتتاحي",carryover:"ترحيل",accrual:"إضافة رصيد",usage:"خصم إجازة",reversal:"عكس حركة",adjustment:"إضافة يدوية / تسوية"};
   return {title:"تقرير حركات أرصدة الإجازات",headers:["الموظف","القسم","نوع الإجازة","نوع الحركة","الكمية","الملاحظة","التاريخ"],rows:(data||[]).map(x=>[x.employees?.full_name,x.employees?.department,x.leave_categories?.name,labels[x.transaction_type]||x.transaction_type,x.amount,x.note,new Date(x.created_at).toLocaleString("ar-EG")])};
  }
  const [employees,categories,balances]=await Promise.all([
@@ -176,7 +176,7 @@ async function reportData(kind){
   const x=map.get(emp.id+":"+cat.id)||{carryover:0,accrued:0,used:0};
   return [emp.full_name,emp.department,cat.code,cat.name,x.carryover,x.accrued,x.used,Number(x.carryover)+Number(x.accrued)-Number(x.used)];
  }));
- return {title:"تقرير أرصدة الإجازات",headers:["الموظف","القسم","كود الفئة","نوع الإجازة","الرصيد المرحّل","الرصيد المستحق","المستخدم","المتاح"],rows};
+ return {title:"تقرير أرصدة الإجازات",headers:["الموظف","القسم","كود الفئة","نوع الإجازة","الرصيد المرحّل","الإضافات اليدوية","المستخدم","المتاح"],rows};
 }
 async function exportReport(kind){
  try{const r=await reportData(kind);downloadCsv(({requests:"طلبات-الإجازات.csv",balances:"أرصدة-الإجازات.csv",transactions:"حركات-أرصدة-الإجازات.csv"})[kind]||"تقرير-الإجازات.csv",r.headers,r.rows);msg("تم تجهيز ملف Excel بصيغة CSV وبدعم اللغة العربية.");}
@@ -228,7 +228,7 @@ async function loadAuditLogs(){
  if(!logs.data?.length){box.textContent="لا توجد عمليات مسجلة حتى الآن.";return;}
  const actions={INSERT:"إضافة",UPDATE:"تعديل",DELETE:"حذف"};
  const entities={employees:"بيانات موظف",leave_requests:"طلب إجازة",employee_leave_balances:"رصيد إجازة",leave_balance_transactions:"حركة رصيد",leave_categories:"إعداد نوع إجازة"};
- const fields={full_name:"الاسم",department:"القسم",job_title:"المسمى الوظيفي",hire_date:"تاريخ التعيين",notes:"ملاحظات",is_active:"حالة الموظف",status:"حالة الطلب",decision_note:"ملاحظة القرار",start_date:"بداية الإجازة",end_date:"نهاية الإجازة",days:"عدد الأيام",carryover:"الرصيد المرحّل",accrued:"الرصيد المستحق",used:"الأيام المستخدمة",transaction_type:"نوع حركة الرصيد",amount:"قيمة الحركة",note:"ملاحظة الحركة",name:"اسم الفئة",annual_entitlement:"الاستحقاق السنوي",monthly_accrual:"الاستحقاق الشهري"};
+ const fields={full_name:"الاسم",department:"القسم",job_title:"المسمى الوظيفي",hire_date:"تاريخ التعيين",notes:"ملاحظات",is_active:"حالة الموظف",status:"حالة الطلب",decision_note:"ملاحظة القرار",start_date:"بداية الإجازة",end_date:"نهاية الإجازة",days:"عدد الأيام",carryover:"الرصيد المرحّل",accrued:"إجمالي الإضافات اليدوية",used:"الأيام المستخدمة",transaction_type:"نوع حركة الرصيد",amount:"قيمة الحركة",note:"ملاحظة الحركة",name:"اسم الفئة",annual_entitlement:"الاستحقاق السنوي",monthly_accrual:"الاستحقاق الشهري"};
  const status={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",cancelled:"ملغي"};
  logs.data.forEach(log=>{
   const row=document.createElement("article");row.className="audit-log-item";
@@ -350,13 +350,13 @@ function renderBalancesTable(){
   const card=document.createElement("article");card.className="balance-summary-card";
   const title=document.createElement("span");title.textContent=t.code+" · "+t.name;
   const value=document.createElement("strong");value.textContent=total.toLocaleString("ar-EG",{maximumFractionDigits:2})+" يوم متاح";
-  const meta=document.createElement("small");meta.textContent="مرحل "+group.reduce((s,x)=>s+x.carryover,0)+" · مستحق "+group.reduce((s,x)=>s+x.accrued,0)+" · مستخدم "+group.reduce((s,x)=>s+x.used,0);
+  const meta=document.createElement("small");meta.textContent="مرحل "+group.reduce((s,x)=>s+x.carryover,0)+" · إضافات يدوية "+group.reduce((s,x)=>s+x.accrued,0)+" · مستخدم "+group.reduce((s,x)=>s+x.used,0);
   card.append(title,value,meta);summary.append(card);
  });
  box.replaceChildren();
  if(!rows.length){box.textContent="لا توجد أرصدة مطابقة.";return;}
  const table=document.createElement("table");table.className="data-table";
- const headers=["الموظف","القسم","نوع الإجازة","المرحّل","المستحق","المستخدم","المتاح","الحالة"];
+ const headers=["الموظف","القسم","نوع الإجازة","المرحّل","الإضافات اليدوية","المستخدم","المتاح","الحالة"];
  const thead=document.createElement("thead"),tr=document.createElement("tr");headers.forEach(x=>{const th=document.createElement("th");th.textContent=x;tr.append(th);});thead.append(tr);table.append(thead);
  const tbody=document.createElement("tbody");
  rows.forEach(x=>{const row=document.createElement("tr");[x.full_name,x.department||"—",x.code+" · "+x.name,x.carryover,x.accrued,x.used,x.available,x.is_active?"نشط":"موقوف"].forEach((v,i)=>{const td=document.createElement("td");td.textContent=String(v);if(i>=3&&i<=6)td.className="numeric";row.append(td);});tbody.append(row);});
@@ -477,7 +477,7 @@ async function loadMyLeaveData(employeeId){
    const available=Number(x.carryover)+Number(x.accrued)-Number(x.used);
    const title=document.createElement("strong");title.textContent=cat.code+" · "+cat.name;
    const value=document.createElement("strong");value.textContent=available.toLocaleString("ar-EG",{maximumFractionDigits:2})+" يوم متاح";
-   const meta=document.createElement("small");meta.textContent="مرحّل "+x.carryover+" · مستحق "+x.accrued+" · مستخدم "+x.used;
+   const meta=document.createElement("small");meta.textContent="مرحّل "+x.carryover+" · إضافات يدوية "+x.accrued+" · مستخدم "+x.used;
    el.append(title,value,meta);balances.append(el);
   });
   updateMyLeaveBalanceHint();
