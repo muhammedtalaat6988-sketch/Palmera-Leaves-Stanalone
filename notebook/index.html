@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071d3c"><meta name="description" content="إجازاتي - مفكرة حساب أرصدة الإجازات">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إجازاتي">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>إجازاتي | مفكرة حساب الإجازات</title>
+<link rel="stylesheet" href="./style.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="../config.js"></script>
+</head>
+<body>
+<main class="app">
+<header class="topbar"><div class="brand"><div class="brand-mark">✦</div><div><h1>إجازاتي</h1><p>مفكرة حساب الإجازات</p></div></div><button id="logout" class="logout hidden">خروج</button></header>
+<section id="loginView" class="login card"><div class="login-symbol">إ</div><h2>تسجيل الدخول</h2><p>افتح مفكرتك الخاصة لمتابعة أرصدة الموظفين.</p><form id="loginForm"><label>البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">دخول</button></form><p id="loginMessage" class="message"></p></section>
+<section id="appView" class="hidden">
+<div class="welcome"><div><h2 id="welcomeName">أهلاً بك</h2><p>ملخص موقف الموظفين اليوم</p></div><span id="todayLabel"></span></div>
+<nav class="nav"><button class="active" data-page="home">الرئيسية</button><button data-page="employees">الموظفون</button><button data-page="movement">إضافة / خصم رصيد</button><button data-page="statement">كشف الأرصدة</button></nav>
+<section id="page-home" class="page">
+<div class="stats">
+<article class="stat total"><span>إجمالي الموظفين</span><strong id="totalCount">0</strong><small>كل الموظفين المسجلين</small></article>
+<article class="stat available"><span>الموجودون الآن</span><strong id="availableCount">0</strong><small>متاحون للعمل</small></article>
+<article class="stat vacation"><span>في إجازة</span><strong id="leaveCount">0</strong><small>إجازة سارية اليوم</small></article>
+<article class="stat absent"><span>غياب</span><strong id="absenceCount">0</strong><small>غياب مسجل اليوم</small></article>
+</div>
+<div class="two-col">
+<section class="card list-card"><div class="section-head"><h3>الموظفون الموجودون</h3><b class="count" id="availableListCount">0</b></div><div id="availableList" class="people-list"></div></section>
+<section class="card list-card"><div class="section-head"><h3>الموظفون غير الموجودين</h3><b class="count gold" id="awayListCount">0</b></div><div id="awayList" class="people-list"></div></section>
+</div>
+</section>
+<section id="page-employees" class="page hidden">
+<section class="card"><div class="section-head"><div><h3>إضافة موظف</h3><p>الاسم والوظيفة وفئة الرصيد السنوي فقط.</p></div></div>
+<form id="employeeForm" class="form-grid"><label>اسم الموظف<input id="employeeName" maxlength="120" required placeholder="اسم الموظف"></label><label>الوظيفة<input id="employeeJob" maxlength="120" required placeholder="المسمى الوظيفي"></label><label>فئة الرصيد السنوي<select id="employeeCategory" required><option value="73">73</option><option value="82">82</option><option value="96">96</option></select></label><button class="primary" type="submit">حفظ الموظف</button></form><p id="employeeMessage" class="message"></p></section>
+<section class="card"><div class="section-head"><h3>قائمة الموظفين</h3><span id="employeesCount" class="muted">0 موظف</span></div><input id="employeeSearch" class="search" placeholder="ابحث باسم الموظف أو الوظيفة"><div id="employeeList" class="people-list"></div></section>
+</section>
+<section id="page-movement" class="page hidden">
+<section class="card"><div class="section-head"><div><h3>إضافة رصيد أو تسجيل خصم</h3><p>كل حركة تُسجل على الموظف وتُحدّث رصيده فورًا.</p></div></div>
+<form id="movementForm" class="form-grid">
+<label>الموظف<select id="movementEmployee" required><option value="">اختر الموظف</option></select></label>
+<label>نوع الحركة<select id="movementType" required><option value="annual_add">إضافة رصيد إجازة سنوية</option><option value="holiday_add">إضافة بدل أعياد</option><option value="leave">خصم إجازة</option><option value="absence">خصم غياب</option></select></label>
+<label>عدد الأيام<input id="movementDays" type="number" min="0.5" step="0.5" required placeholder="عدد الأيام"></label>
+<div id="dateFields" class="date-fields hidden"><label>من تاريخ<input id="startDate" type="date"></label><label>إلى تاريخ<input id="endDate" type="date"></label></div>
+<label class="full">ملاحظات (اختياري)<input id="movementNote" maxlength="250" placeholder="بيان الحركة"></label>
+<button class="primary full" type="submit">حفظ الحركة وتحديث الرصيد</button></form><p id="movementMessage" class="message"></p></section>
+</section>
+<section id="page-statement" class="page hidden">
+<section class="card"><div class="section-head"><div><h3>كشف أرصدة الموظفين</h3><p>الرصيد السنوي وبدل الأعياد والمستخدم والمتبقي.</p></div><input id="statementMonth" type="month"></div>
+<div class="table-wrap"><table><thead><tr><th>الموظف</th><th>الفئة</th><th>إضافات سنوية</th><th>بدل أعياد</th><th>إجازات</th><th>غياب</th><th>المتبقي</th></tr></thead><tbody id="statementRows"></tbody></table></div>
+<div id="statementTotal" class="statement-total"></div></section>
+</section>
+</section>
+<footer>إجازاتي · مفكرة بسيطة لحساب أرصدة الإجازات</footer>
+</main><script src="./app.js?v=1"></script>
+</body></html>
