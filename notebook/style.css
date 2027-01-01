@@ -18,3 +18,40 @@ footer{text-align:center;color:#9aa5b4;font-size:11px;padding:10px}.login{max-wi
 .login #signupForm{display:grid;gap:12px;text-align:right;margin-top:12px}.login #signupForm label{display:grid;gap:6px;font-size:13px;font-weight:700}.login #signupForm input{border:1px solid #dce3eb;border-radius:11px;padding:12px;font:inherit}.login #signupForm .message{font-weight:500;text-align:center}
 
 .check-label{display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important;color:#314761;font-size:12px}.check-label input{width:18px;min-height:18px;accent-color:#123968}.nav{grid-template-columns:repeat(5,1fr)}@media(max-width:780px){.nav{grid-template-columns:repeat(2,1fr)}}
+
+
+/* Login refresh v5 — refined mobile-first professional look */
+body{background:radial-gradient(ellipse at 8% 2%,#e8d8ad55 0,transparent 32%),linear-gradient(160deg,#f8f9fc 0%,#edf1f7 58%,#e8edf5 100%)}
+.app{max-width:1120px;padding-top:22px}
+.topbar{min-height:132px;padding:22px 30px;border:1px solid #ffffff20;background:linear-gradient(115deg,#061832 0%,#0b2b52 55%,#173f6b 100%);box-shadow:0 18px 38px #071d3c20}
+.topbar:after{width:310px;height:310px;left:-82px;top:-218px;border-color:#e9bd5940;box-shadow:0 0 0 25px #e9bd5910,0 0 0 52px #e9bd5908}
+.brand{gap:17px}.brand-mark{width:60px;height:60px;border-radius:18px;background:#ffffff08;box-shadow:inset 0 0 0 1px #e9bd5918;font-size:31px}
+.brand h1{font-size:30px;letter-spacing:.2px}.brand p{font-size:14px;color:#d9e3ef}
+.login{position:relative;max-width:470px;margin:38px auto 28px;padding:34px 34px 30px;border:1px solid #ffffffd9;border-radius:25px;background:rgba(255,255,255,.94);box-shadow:0 22px 55px #10234213,0 3px 10px #10234208;backdrop-filter:blur(12px);overflow:hidden}
+.login:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#c99435,#f1d58e,#c99435)}
+.login-symbol{width:62px;height:62px;margin:0 auto 12px;border-radius:19px;background:linear-gradient(145deg,#071d3c,#16416f);color:#f3cc75;box-shadow:0 9px 20px #071d3c22;border:1px solid #d8b45c66;font-size:29px}
+.login-kicker{display:table;margin:0 auto 7px;padding:4px 13px;border-radius:30px;background:#f8f1df;color:#8b6825;font-size:11px;font-weight:800;letter-spacing:.2px}
+.login h2{font-size:27px;font-weight:800;margin:5px 0 4px;letter-spacing:-.4px}
+.login>p{font-size:13px;line-height:1.9;color:#7b8798;margin:0 auto;max-width:330px}
+.login form{gap:15px;margin-top:23px}
+.login label{font-size:13px;color:#243b59;gap:8px}
+.login input{min-height:53px;padding:13px 15px;border-radius:13px;background:#fbfcfe;border-color:#e0e6ee;color:#102342;transition:border-color .2s,box-shadow .2s,background .2s}
+.login input:focus{outline:none;border-color:#c9a24f;background:#fff;box-shadow:0 0 0 4px #e9bd5926}
+.login .primary{min-height:54px;margin-top:3px;border-radius:13px;background:linear-gradient(120deg,#f0cf7b,#dcae4c);box-shadow:0 8px 18px #c99b3c30;font-size:16px;transition:transform .15s,box-shadow .15s}
+.login .primary:active{transform:translateY(1px);box-shadow:0 4px 10px #c99b3c25}
+.login .forgot-link{margin-top:17px;font-size:13px;color:#31577f;text-decoration:none}
+.login .forgot-link:hover{text-decoration:underline}
+.login #signupForm,.login #forgotForm{padding-top:13px;border-top:1px solid #edf0f4}
+.login .message{line-height:1.8}
+footer{padding:15px 10px;color:#929eae}
+@media(max-width:780px){
+ .app{padding:12px 13px 25px}
+ .topbar{min-height:116px;padding:17px 19px;border-radius:22px}
+ .brand{gap:13px}.brand-mark{width:54px;height:54px;border-radius:16px}
+ .brand h1{font-size:26px}.brand p{font-size:12px}
+ .login{margin:34px auto 20px;padding:29px 22px 27px;border-radius:23px}
+ .login h2{font-size:25px}
+ .login form{margin-top:21px;gap:14px}
+ .login input{min-height:54px}
+}
+@media(max-width:380px){.login{padding:26px 17px}.brand h1{font-size:23px}}
