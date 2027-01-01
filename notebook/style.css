@@ -17,7 +17,7 @@ footer{text-align:center;color:#9aa5b4;font-size:11px;padding:10px}.login{max-wi
 
 .login #signupForm{display:grid;gap:12px;text-align:right;margin-top:12px}.login #signupForm label{display:grid;gap:6px;font-size:13px;font-weight:700}.login #signupForm input{border:1px solid #dce3eb;border-radius:11px;padding:12px;font:inherit}.login #signupForm .message{font-weight:500;text-align:center}
 
-.check-label{display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important;color:#314761;font-size:12px}.check-label input{width:18px;min-height:18px;accent-color:#123968}.nav{grid-template-columns:repeat(5,1fr)}@media(max-width:780px){.nav{grid-template-columns:repeat(2,1fr)}}
+.check-label{display:flex!important;flex-direction:row!important;align-items:center;gap:9px!important;color:#314761;font-size:12px}.check-label input{width:18px;min-height:18px;accent-color:#123968}@media(max-width:780px){.nav{grid-template-columns:repeat(2,1fr)}}
 
 
 /* Login refresh v5 — refined mobile-first professional look */
