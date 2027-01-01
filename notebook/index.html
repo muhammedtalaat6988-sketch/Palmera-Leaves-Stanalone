@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إجازاتي">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>إجازاتي | مفكرة حساب الإجازات</title>
-<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./style.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="../config.js"></script>
 </head>
 <body>
@@ -15,7 +15,7 @@
 <section id="loginView" class="login card"><div class="login-symbol">إ</div><h2>تسجيل الدخول</h2><p>افتح مفكرتك الخاصة لمتابعة أرصدة الموظفين.</p><form id="loginForm"><label>البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">دخول</button></form><button id="forgotToggle" class="forgot-link" type="button">نسيت كلمة المرور؟</button><form id="forgotForm" class="hidden"><label>البريد الإلكتروني لإرسال رابط الاستعادة<input id="forgotEmail" type="email" autocomplete="email" required></label><button class="primary" type="submit">إرسال رابط تغيير كلمة المرور</button></form><p id="forgotMessage" class="message"></p><button id="signupToggle" class="forgot-link" type="button">إنشاء حساب جديد</button><form id="signupForm" class="hidden"><label>البريد الإلكتروني<input id="signupEmail" type="email" autocomplete="email" required></label><label>كلمة المرور<input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>تأكيد كلمة المرور<input id="signupConfirm" type="password" minlength="8" autocomplete="new-password" required></label><button class="primary" type="submit">إنشاء حساب مدير عام</button><p class="message">كل حساب جديد له بيانات مستقلة وصلاحيات مدير عام كاملة.</p></form><p id="signupMessage" class="message"></p><p id="loginMessage" class="message"></p></section>
 <section id="appView" class="hidden">
 <div class="welcome"><div><h2 id="welcomeName">أهلاً بك</h2><p>ملخص موقف الموظفين اليوم</p></div><span id="todayLabel"></span></div>
-<nav class="nav"><button class="active" data-page="home">الرئيسية</button><button data-page="employees">الموظفون</button><button data-page="movement">إضافة / خصم رصيد</button><button data-page="statement">كشف الأرصدة</button></nav>
+<nav class="nav"><button class="active" data-page="home">الرئيسية</button><button data-page="employees">الموظفون</button><button data-page="movement">إضافة / خصم رصيد</button><button data-page="statement">كشف الأرصدة</button><button data-page="accounts" id="accountsNav">حسابات الفريق</button></nav>
 <section id="page-home" class="page">
 <div class="stats">
 <article class="stat total"><span>إجمالي الموظفين</span><strong id="totalCount">0</strong><small>كل الموظفين المسجلين</small></article>
@@ -30,8 +30,12 @@
 </section>
 <section id="page-employees" class="page hidden">
 <section class="card"><div class="section-head"><div><h3>إضافة موظف</h3><p>الاسم والوظيفة وفئة الرصيد السنوي فقط.</p></div></div>
-<form id="employeeForm" class="form-grid"><label>اسم الموظف<input id="employeeName" maxlength="120" required placeholder="اسم الموظف"></label><label>الوظيفة<input id="employeeJob" maxlength="120" required placeholder="المسمى الوظيفي"></label><label>فئة الرصيد السنوي<select id="employeeCategory" required><option value="73">73</option><option value="82">82</option><option value="96">96</option></select></label><button class="primary" type="submit">حفظ الموظف</button></form><p id="employeeMessage" class="message"></p></section>
+<form id="employeeForm" class="form-grid"><label>اسم الموظف<input id="employeeName" maxlength="120" required placeholder="اسم الموظف"></label><label>الوظيفة<input id="employeeJob" maxlength="120" required placeholder="المسمى الوظيفي"></label><label>القسم<input id="employeeDepartment" maxlength="100" required placeholder="اسم القسم"></label><label>فئة الرصيد السنوي<select id="employeeCategory" required><option value="73">73</option><option value="82">82</option><option value="96">96</option></select></label><label class="check-label"><span>ربط الموظف بحساب دخولي الحالي</span><input id="linkMyAccount" type="checkbox"></label><button class="primary" type="submit">حفظ الموظف</button></form><p id="employeeMessage" class="message"></p></section>
 <section class="card"><div class="section-head"><h3>قائمة الموظفين</h3><span id="employeesCount" class="muted">0 موظف</span></div><input id="employeeSearch" class="search" placeholder="ابحث باسم الموظف أو الوظيفة"><div id="employeeList" class="people-list"></div></section>
+</section>
+<section id="page-accounts" class="page hidden">
+<section class="card"><div class="section-head"><div><h3>حسابات الفريق</h3><p>الحسابات المرتبطة بمفكرة المدير العام الحالية فقط.</p></div><span id="accountsCount" class="muted">0 حساب</span></div><div id="accountList" class="people-list"></div></section>
+<section class="card"><h3>طريقة إضافة حساب جديد</h3><p class="muted">ينشئ الشخص حسابه من شاشة «إنشاء حساب جديد» أولًا، ثم نربط حسابه بمفكرة المدير العام ونحدد دوره وقسمه. لن ننقل أو ندمج بيانات أي حساب قائم تلقائيًا.</p></section>
 </section>
 <section id="page-movement" class="page hidden">
 <section class="card"><div class="section-head"><div><h3>إضافة رصيد أو تسجيل خصم</h3><p>كل حركة تُسجل على الموظف وتُحدّث رصيده فورًا.</p></div></div>
@@ -51,5 +55,5 @@
 </section>
 </section>
 <footer>إجازاتي · مفكرة بسيطة لحساب أرصدة الإجازات</footer>
-</main><script src="./app.js?v=5"></script>
+</main><script src="./app.js?v=6"></script>
 </body></html>
