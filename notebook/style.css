@@ -72,3 +72,5 @@ footer{padding:15px 10px;color:#929eae}
 .backup-file-label{display:grid;gap:8px;font-size:13px;font-weight:700;color:#344761;margin-top:14px}
 .backup-file-label input{border:1px dashed #cbd5e1;border-radius:11px;padding:12px;background:#fafbfd;font:12px Cairo;width:100%}
 @media(max-width:780px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.backup-actions{grid-template-columns:1fr}.backup-card{padding:16px}}
+
+.backup-drive-help{font-size:12px;line-height:1.9;color:#6b7789;background:#fafbfd;border:1px solid #e8edf3;border-radius:10px;padding:10px 12px;margin:10px 0 0}
