@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إجازاتي">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>إجازاتي | مفكرة حساب الإجازات</title>
-<link rel="stylesheet" href="./style.css?v=6">
+<link rel="stylesheet" href="./style.css?v=7">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="../config.js"></script>
 </head>
 <body>
@@ -15,7 +15,7 @@
 <section id="loginView" class="login card"><div class="login-symbol">✦</div><div class="login-kicker">مساحة عملك الخاصة</div><h2>مرحبًا بعودتك</h2><p>سجّل دخولك لمتابعة أرصدة الموظفين وإدارة الإجازات بسهولة.</p><form id="loginForm"><label>البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">دخول</button></form><button id="forgotToggle" class="forgot-link" type="button">نسيت كلمة المرور؟</button><form id="forgotForm" class="hidden"><label>البريد الإلكتروني لإرسال رابط الاستعادة<input id="forgotEmail" type="email" autocomplete="email" required></label><button class="primary" type="submit">إرسال رابط تغيير كلمة المرور</button></form><p id="forgotMessage" class="message"></p><button id="signupToggle" class="forgot-link" type="button">إنشاء حساب جديد</button><form id="signupForm" class="hidden"><label>البريد الإلكتروني<input id="signupEmail" type="email" autocomplete="email" required></label><label>كلمة المرور<input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>تأكيد كلمة المرور<input id="signupConfirm" type="password" minlength="8" autocomplete="new-password" required></label><button class="primary" type="submit">إنشاء حساب مدير عام</button><p class="message">كل حساب جديد له بيانات مستقلة وصلاحيات مدير عام كاملة.</p></form><p id="signupMessage" class="message"></p><p id="loginMessage" class="message"></p></section>
 <section id="appView" class="hidden">
 <div class="welcome"><div><h2 id="welcomeName">أهلاً بك</h2><p>ملخص موقف الموظفين اليوم</p></div><span id="todayLabel"></span></div>
-<nav class="nav"><button class="active" data-page="home">الرئيسية</button><button data-page="employees">الموظفون</button><button data-page="movement">إضافة / خصم رصيد</button><button data-page="statement">كشف الأرصدة</button></nav>
+<nav class="nav"><button class="active" data-page="home">الرئيسية</button><button data-page="employees">الموظفون</button><button data-page="movement">إضافة / خصم رصيد</button><button data-page="statement">كشف الأرصدة</button><button data-page="backup">النسخ الاحتياطي</button></nav>
 <section id="page-home" class="page">
 <div class="stats">
 <article class="stat total"><span>إجمالي الموظفين</span><strong id="totalCount">0</strong><small>كل الموظفين المسجلين</small></article>
@@ -49,7 +49,18 @@
 <h3 class="monthly-heading">حركات الشهر المحدد</h3><div class="table-wrap"><table><thead><tr><th>الموظف</th><th>نوع الحركة</th><th>عدد الأيام</th><th>التاريخ</th></tr></thead><tbody id="monthlyMovementRows"></tbody></table></div>
 <div id="statementTotal" class="statement-total"></div></section>
 </section>
+<section id="page-backup" class="page hidden">
+<section class="card backup-card"><div class="section-head"><div><h3>النسخ الاحتياطي</h3><p>احفظ بيانات مفكرتك واستعدها عند تغيير الجهاز أو فقدان البيانات.</p></div><span class="backup-shield">🔐</span></div>
+<div class="backup-note"><strong>نسختك خاصة وآمنة</strong><p>النسخة تشمل الموظفين وحركات الأرصدة والإجازات لهذه المفكرة فقط. لا تتضمن كلمة المرور أو مفاتيح النظام.</p></div>
+<div class="backup-actions"><button class="primary" id="createBackup" type="button">تنزيل نسخة على الجهاز</button><button class="secondary" id="openDrive" type="button">فتح Google Drive لرفع النسخة</button></div>
+<p id="lastBackupLabel" class="backup-last">لم يتم إنشاء نسخة احتياطية على هذا الجهاز بعد.</p>
+<div class="backup-divider"></div>
+<h3>استعادة نسخة احتياطية</h3><p class="muted">اختر ملف النسخة بصيغة JSON. الاستعادة تدمج البيانات وتحافظ على الموجود، ولا تحذف سجلاتك الحالية.</p>
+<label class="backup-file-label">اختيار ملف النسخة الاحتياطية<input id="backupFileInput" type="file" accept=".json,application/json"></label>
+<p id="backupMessage" class="message" role="status"></p>
+</section>
+</section>
 </section>
 <footer>إجازاتي · مفكرة بسيطة لحساب أرصدة الإجازات</footer>
-</main><script src="./app.js?v=8"></script>
+</main><script src="./app.js?v=9"></script>
 </body></html>
