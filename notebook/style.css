@@ -55,3 +55,20 @@ footer{padding:15px 10px;color:#929eae}
  .login input{min-height:54px}
 }
 @media(max-width:380px){.login{padding:26px 17px}.brand h1{font-size:23px}}
+
+/* Backup and restore */
+.nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.backup-card{max-width:850px;margin-inline:auto}
+.backup-shield{font-size:26px;background:#f7f2e6;border:1px solid #ead9ae;border-radius:13px;padding:9px}
+.backup-note{background:#f5f7fb;border:1px solid #e3e9f1;border-right:4px solid var(--gold);border-radius:12px;padding:14px 16px;margin:12px 0 18px}
+.backup-note strong{color:var(--navy);font-size:14px}.backup-note p{color:#66758a;font-size:12px;line-height:1.8;margin:5px 0 0}
+.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.backup-actions button{width:100%;font:800 13px Cairo;border-radius:11px;padding:12px 10px;min-height:48px;cursor:pointer}
+.backup-actions .secondary{background:#fff;border:1px solid #d8e0eb;color:#15365d}
+.backup-last{font-size:12px;color:#6f7d90;margin:12px 0}
+.backup-divider{height:1px;background:var(--line);margin:20px 0}
+.backup-card>h3{font-size:17px;color:var(--navy);margin:0 0 5px}
+.backup-card>.muted{font-size:12px;line-height:1.8}
+.backup-file-label{display:grid;gap:8px;font-size:13px;font-weight:700;color:#344761;margin-top:14px}
+.backup-file-label input{border:1px dashed #cbd5e1;border-radius:11px;padding:12px;background:#fafbfd;font:12px Cairo;width:100%}
+@media(max-width:780px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.backup-actions{grid-template-columns:1fr}.backup-card{padding:16px}}
