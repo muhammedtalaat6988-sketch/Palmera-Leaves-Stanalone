@@ -104,3 +104,16 @@ footer{margin-top:18px;padding:13px;text-align:center;background:#fff;border:1px
 .brand-mark{border-color:#d71920;color:#d71920;background:#fff}
 .modal-backdrop{background:#8e101ccc}
 .edit-employee{background:#fff0f1;color:#a90f20}
+
+
+/* Strict red/white override across the complete application */
+:root{--navy:#b10f20!important;--navy2:#d71920!important}
+body,.app{background:#f7f7f7!important;color:#a90f20!important}
+.topbar,.topbar[ class ],.zamalek-hero{background:#d71920!important;background-image:linear-gradient(115deg,#b10f20,#e21b2b)!important}
+.zamalek-hero{background-image:linear-gradient(112deg,#b10f20 0%,#e21b2b 66%,#fff 66.2%,#fff 100%)!important}
+.hero-welcome,.card,.stat,.nav button,.person,.login{background-color:#fff!important}
+.hero-welcome h3,.section-head h3,.stat strong,.person strong,.brand h1,.brand-mark,.hero-copy h2{color:#b10f20!important}
+.crown-user,.nav button.active>span{background:#d71920!important;color:#fff!important}
+.nav button>span{background:#fff0f1!important;color:#b10f20!important}
+.nav button,.nav button.active{color:#b10f20!important}
+@media(max-width:780px){.zamalek-hero{background-image:linear-gradient(112deg,#b10f20 0%,#e21b2b 59%,#fff 59.2%,#fff 100%)!important}}
