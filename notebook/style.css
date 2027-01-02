@@ -61,3 +61,16 @@ footer{margin-top:18px;padding:13px;text-align:center;background:#fff;border:1px
 .modal-card .section-head{align-items:center}
 .modal-card .section-head h3{margin:0;color:var(--navy);font-size:18px}
 @media(max-width:600px){.person{align-items:flex-start;flex-direction:column}.employee-actions{width:100%;justify-content:flex-start}.employee-actions button{flex:1}.modal-card{padding:15px}}
+
+
+/* Zamalek-branded login screen */
+#loginView{background:linear-gradient(155deg,#fff 0%,#fff 72%,#fff5f5 100%);border-top:7px solid var(--red)}
+#loginView:after{content:"";position:absolute;left:-75px;bottom:-100px;width:190px;height:190px;border:18px solid #101f3d0b;border-radius:50%;pointer-events:none}
+.login-crest{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:124px;height:148px;margin:3px auto 13px;padding:8px 10px 5px;background:#fff;border:4px solid var(--red);outline:3px solid var(--navy);outline-offset:3px;clip-path:polygon(50% 0,96% 15%,90% 77%,50% 100%,10% 77%,4% 15%);}
+.login-crest img{display:block;width:76px;height:103px;object-fit:contain}
+.login-crest span{margin-top:1px;color:var(--red);font-size:11px;font-weight:900;letter-spacing:.4px}
+#loginView .login-kicker{background:var(--navy);color:#fff}
+#loginView h2{font-size:27px}
+#loginView .primary{box-shadow:0 5px 13px #d719202c}
+#loginView .forgot-link{position:relative;z-index:1}
+@media(max-width:780px){.login-crest{width:112px;height:135px}.login-crest img{width:68px;height:94px}}
