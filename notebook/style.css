@@ -117,3 +117,11 @@ body,.app{background:#f7f7f7!important;color:#a90f20!important}
 .nav button>span{background:#fff0f1!important;color:#b10f20!important}
 .nav button,.nav button.active{color:#b10f20!important}
 @media(max-width:780px){.zamalek-hero{background-image:linear-gradient(112deg,#b10f20 0%,#e21b2b 59%,#fff 59.2%,#fff 100%)!important}}
+
+/* Contrast repair for hero title and subtitle */
+.zamalek-hero .hero-copy h2{color:#fff!important;text-shadow:0 2px 3px rgba(90,0,10,.22)!important}
+.zamalek-hero .hero-copy p{color:#fff!important;text-shadow:0 1px 2px rgba(90,0,10,.18)!important}
+.zamalek-hero .hero-kicker{color:#fff!important;background:#a90f20!important;border-color:#fff!important}
+.zamalek-hero .hero-stripe{background:#fff!important;box-shadow:0 0 0 3px #d71920!important}
+.zamalek-hero .hero-welcome h3{color:#a90f20!important}
+.zamalek-hero .hero-date{color:#777!important}
