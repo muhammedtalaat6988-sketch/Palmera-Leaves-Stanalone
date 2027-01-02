@@ -74,3 +74,20 @@ footer{margin-top:18px;padding:13px;text-align:center;background:#fff;border:1px
 #loginView .primary{box-shadow:0 5px 13px #d719202c}
 #loginView .forgot-link{position:relative;z-index:1}
 @media(max-width:780px){.login-crest{width:112px;height:135px}.login-crest img{width:68px;height:94px}}
+
+
+/* Login screen: Zamalek red and white only, no navy */
+#loginView{background:linear-gradient(145deg,#fff 0%,#fff 68%,#fff0f1 100%);border:1px solid #f0c9cc;border-top:7px solid #d71920}
+#loginView:after{border-color:#d7192010}
+#loginView .login-crest{outline:3px solid #d71920;background:#fff}
+#loginView .login-crest span{color:#c8102e}
+#loginView .login-kicker{background:#d71920;color:#fff}
+#loginView h2{color:#c8102e}
+#loginView label{color:#7e1c25}
+#loginView input{color:#7e1c25;border-color:#e9c9cc;background:#fff}
+#loginView input:focus{border-color:#d71920;box-shadow:0 0 0 3px #d7192018}
+#loginView .primary{background:linear-gradient(120deg,#e21b2b,#b8091b);color:#fff}
+#loginView .forgot-link{color:#c8102e}
+#loginView #forgotForm,#loginView #signupForm{border-top-color:#f2dfe1}
+#loginView .message{color:#9b343d}
+#loginView .message.ok{color:#16784d}
