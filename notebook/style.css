@@ -51,3 +51,13 @@ footer{margin-top:18px;padding:13px;text-align:center;background:#fff;border:1px
  #page-statement th{background:#eee!important}
  #page-statement .statement-total{color:#111!important;background:#f5f5f5!important;border-color:#aaa!important}
 }
+
+.employee-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.employee-actions button{cursor:pointer;font-family:Cairo,Arial,sans-serif}
+.edit-employee{background:#edf2fb;color:#1b355e}
+.delete-employee{background:#fff0ee;color:#ad111a}
+.modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#071d3ccc;backdrop-filter:blur(3px)}
+.modal-card{width:min(100%,560px);max-height:90vh;overflow:auto;padding:20px;background:#fff;border:1px solid #e5e7ed;border-top:5px solid var(--red);border-radius:18px;box-shadow:0 20px 60px #071d3c55}
+.modal-card .section-head{align-items:center}
+.modal-card .section-head h3{margin:0;color:var(--navy);font-size:18px}
+@media(max-width:600px){.person{align-items:flex-start;flex-direction:column}.employee-actions{width:100%;justify-content:flex-start}.employee-actions button{flex:1}.modal-card{padding:15px}}
