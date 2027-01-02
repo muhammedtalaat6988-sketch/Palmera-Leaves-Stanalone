@@ -1,1 +1,21 @@
-{"id":"./","name":"إجازاتي - مفكرة حساب الإجازات","short_name":"إجازاتي","description":"مفكرة بسيطة لحساب أرصدة إجازات الموظفين ومتابعة الموجودين","lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color": "#f7f7f7","theme_color": "#d71920","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "./",
+  "name": "إجازاتي - مفكرة حساب الإجازات",
+  "short_name": "إجازاتي",
+  "description": "مفكرة حساب أرصدة الإجازات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d71920",
+  "icons": [
+    {
+      "src": "https://upload.wikimedia.org/wikipedia/en/thumb/e/ef/Zamalek_SC_logo.svg/512px-Zamalek_SC_logo.svg.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
