@@ -127,3 +127,8 @@ body,.app{background:#f7f7f7!important;color:#a90f20!important}
 .zamalek-hero .hero-date{color:#777!important}
 
 .login-crest{width:132px!important;height:164px!important;clip-path:none!important;border:0!important;outline:0!important;background:transparent!important;padding:0!important;margin:8px auto 18px!important;box-shadow:none!important}.login-crest img{width:132px!important;height:164px!important;object-fit:contain!important;display:block!important}.login-crest span{display:none!important}@media(max-width:780px){.login-crest,.login-crest img{width:132px!important;height:164px!important}}
+
+/* Display the authentic Zamalek club crest, not a recreated symbol */
+.login-crest{width:132px!important;height:164px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#fff!important;border-radius:12px!important;overflow:hidden!important}
+.login-crest img{width:100%!important;height:100%!important;object-fit:contain!important;display:block!important}
+.stadium-mark .crest-logo{width:100%!important;height:100%!important;object-fit:contain!important}
