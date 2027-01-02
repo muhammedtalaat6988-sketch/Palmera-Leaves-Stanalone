@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إجازاتي">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>إجازاتي | مفكرة حساب الإجازات</title>
-<link rel="stylesheet" href="./style.css?v=12">
+<link rel="stylesheet" href="./style.css?v=13">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="../config.js"></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
 <button class="primary full" type="submit">حفظ الحركة وتحديث الرصيد</button></form><p id="movementMessage" class="message"></p></section>
 </section>
 <section id="page-statement" class="page hidden">
-<section class="card"><div class="section-head"><div><h3>كشف أرصدة الموظفين</h3><p>الرصيد السنوي وبدل الأعياد والمستخدم والمتبقي.</p></div><input id="statementMonth" type="month"></div>
+<section class="card"><div class="section-head statement-tools"><div><h3>كشف أرصدة الموظفين</h3><p>الرصيد السنوي وبدل الأعياد والمستخدم والمتبقي.</p></div><div class="statement-actions"><input id="statementMonth" type="month"><button id="printStatement" class="secondary" type="button">🖨️ طباعة / حفظ PDF</button></div></div>
 <div class="table-wrap"><table><thead><tr><th>الموظف</th><th>الفئة</th><th>إضافات سنوية</th><th>بدل أعياد</th><th>إجازات</th><th>غياب</th><th>المتبقي</th></tr></thead><tbody id="statementRows"></tbody></table></div>
 <h3 class="monthly-heading">حركات الشهر المحدد</h3><div class="table-wrap"><table><thead><tr><th>الموظف</th><th>نوع الحركة</th><th>عدد الأيام</th><th>التاريخ</th></tr></thead><tbody id="monthlyMovementRows"></tbody></table></div>
 <div id="statementTotal" class="statement-total"></div></section>
@@ -61,5 +61,5 @@
 </section>
 </section>
 <footer>إجازاتي · إعداد أبو عمر</footer>
-</main><script src="./app.js?v=11"></script>
+</main><script src="./app.js?v=12"></script>
 </body></html>
