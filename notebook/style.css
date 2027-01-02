@@ -125,3 +125,5 @@ body,.app{background:#f7f7f7!important;color:#a90f20!important}
 .zamalek-hero .hero-stripe{background:#fff!important;box-shadow:0 0 0 3px #d71920!important}
 .zamalek-hero .hero-welcome h3{color:#a90f20!important}
 .zamalek-hero .hero-date{color:#777!important}
+
+.login-crest{width:132px!important;height:164px!important;clip-path:none!important;border:0!important;outline:0!important;background:transparent!important;padding:0!important;margin:8px auto 18px!important;box-shadow:none!important}.login-crest img{width:132px!important;height:164px!important;object-fit:contain!important;display:block!important}.login-crest span{display:none!important}@media(max-width:780px){.login-crest,.login-crest img{width:132px!important;height:164px!important}}
