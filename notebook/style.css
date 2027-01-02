@@ -30,3 +30,24 @@ footer{margin-top:18px;padding:13px;text-align:center;background:#fff;border:1px
 .nav button.active>span{background:var(--navy);border-color:var(--navy);color:#fff}
 .hero-welcome{background:#fff!important;border-right-color:var(--red)!important}
 @media(max-width:780px){.hero-kicker{font-size:10px;padding:4px 9px}.nav button>span{width:34px;height:34px;font-size:19px}}
+
+.statement-actions{display:flex;align-items:center;gap:8px}
+.statement-actions input{min-height:42px;padding:8px 10px;border:1px solid #dce1e9;border-radius:9px;font:500 13px Cairo;color:var(--navy);background:#fff}
+@media(max-width:780px){.statement-tools{flex-direction:column}.statement-actions{width:100%;flex-wrap:wrap}.statement-actions input{flex:1;min-width:130px}.statement-actions button{flex:1}}
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body{background:#fff!important;color:#111!important}
+ .app{max-width:none!important;padding:0!important;margin:0!important}
+ #loginView, .zamalek-hero, .nav, footer, #page-home, #page-employees, #page-movement, #page-backup, .statement-actions, .monthly-heading{display:none!important}
+ #appView{display:block!important}
+ #page-statement{display:block!important}
+ #page-statement .card{display:block!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+ #page-statement .section-head{display:block!important;margin-bottom:12px!important}
+ #page-statement .section-head h3{font-size:19px!important;color:#101f3d!important}
+ #page-statement .section-head p{font-size:11px!important}
+ #page-statement .table-wrap{overflow:visible!important;border:1px solid #bbb!important;margin:8px 0 14px!important}
+ #page-statement table{width:100%!important;min-width:0!important;font-size:10px!important}
+ #page-statement th,#page-statement td{padding:6px!important;white-space:normal!important;color:#111!important}
+ #page-statement th{background:#eee!important}
+ #page-statement .statement-total{color:#111!important;background:#f5f5f5!important;border-color:#aaa!important}
+}
